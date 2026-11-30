@@ -1,0 +1,37 @@
+.page { min-height: calc(100vh - var(--topbar-height)); }
+.header { background: var(--color-bg-elevated); border-bottom: 1px solid var(--color-border); padding: var(--space-6) 0 0; position: sticky; top: var(--topbar-height); z-index: 10; }
+.headerInner { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-6); display: flex; align-items: flex-start; justify-content: space-between; }
+.pageTitle { font-size: var(--text-2xl); font-weight: var(--font-extrabold); color: var(--color-text); }
+.pageSubtitle { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+.inner { max-width: var(--content-max); margin: 0 auto; padding: var(--space-6); }
+
+.searchRow { display: flex; gap: var(--space-3); margin-bottom: var(--space-4); }
+.searchWrap { flex: 1; display: flex; align-items: center; gap: var(--space-2); background: var(--color-bg-elevated); border: 1.5px solid var(--color-border); border-radius: var(--radius-full); padding: 10px var(--space-4); }
+.searchInput { flex: 1; border: none; outline: none; background: none; font-family: var(--font-sans); font-size: var(--text-sm); color: var(--color-text); }
+.catRow { display: flex; gap: var(--space-2); padding-bottom: var(--space-5); }
+
+.coursesGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
+.courseCard { overflow: hidden; }
+.courseThumbnail { position: relative; height: 140px; background: linear-gradient(135deg, var(--color-primary), var(--color-saffron-dark)); display: flex; align-items: center; justify-content: center; }
+.courseThumbnailInner {}
+.courseBody { padding: var(--space-4); }
+.courseTitle { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); margin-bottom: var(--space-2); line-height: var(--leading-snug); }
+.courseInstructor { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: 4px; }
+.courseMeta { display: flex; gap: 4px; align-items: center; font-size: 11px; color: var(--color-text-muted); flex-wrap: wrap; }
+.courseFooter { padding: var(--space-3) var(--space-4) var(--space-4); display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--color-border); }
+.coursePrice {}
+
+.enrolledSection {}
+.enrolledGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); }
+.enrolledCard {}
+.enrolledCardBody { padding: var(--space-5); }
+
+@media (max-width: 1280px) { .coursesGrid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1024px) { .coursesGrid { grid-template-columns: repeat(2, 1fr); } .enrolledGrid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) {
+  .coursesGrid { grid-template-columns: 1fr; }
+  .enrolledGrid { grid-template-columns: 1fr; }
+  .inner { padding: var(--space-4); }
+  .headerInner { flex-direction: column; }
+  .searchRow { flex-direction: column; }
+}

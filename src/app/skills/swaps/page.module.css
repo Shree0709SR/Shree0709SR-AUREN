@@ -1,0 +1,66 @@
+.page { min-height: calc(100vh - var(--topbar-height)); }
+
+.header { background: var(--color-bg-elevated); border-bottom: 1px solid var(--color-border); padding: var(--space-6) 0 0; position: sticky; top: var(--topbar-height); z-index: 10; }
+.headerInner { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-6); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.pageTitle { font-size: var(--text-2xl); font-weight: var(--font-extrabold); }
+.pageSub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
+.creditsWidget { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: var(--color-saffron-subtle); border: 1.5px solid var(--color-saffron); border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-saffron-dark); }
+
+.inner { max-width: var(--content-max); margin: 0 auto; padding: var(--space-6); }
+
+.sectionHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); margin-bottom: var(--space-5); flex-wrap: wrap; }
+.sectionTitle { font-size: var(--text-xl); font-weight: var(--font-extrabold); color: var(--color-text); margin-bottom: var(--space-5); }
+.sectionSub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 4px; }
+.searchBar { display: flex; align-items: center; gap: var(--space-2); padding: 10px var(--space-4); border: 1.5px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg-elevated); min-width: 240px; }
+
+/* Match grid */
+.matchGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); }
+.matchCard { padding: var(--space-5); position: relative; }
+.matchScore { position: absolute; top: 16px; right: 16px; display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--color-saffron); color: white; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: var(--font-extrabold); }
+.matchBody { display: flex; flex-direction: column; gap: var(--space-4); }
+.matchUser { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; }
+.matchName { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); }
+.matchHeadline { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.matchExchange { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.matchSkillChip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: var(--radius-full); font-size: var(--text-xs); border: 1.5px solid; }
+.matchReason { font-size: var(--text-xs); color: var(--color-text-muted); background: var(--color-bg-secondary); padding: 8px 12px; border-radius: var(--radius-sm); line-height: 1.4; }
+.matchActions { display: flex; gap: var(--space-2); }
+
+/* Request cards */
+.requestList { display: flex; flex-direction: column; gap: var(--space-4); }
+.requestCard { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+.requestHeader { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.requestUser { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; }
+.requestName { font-size: var(--text-sm); font-weight: var(--font-bold); color: var(--color-text); }
+.requestExchange { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.exChip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: var(--radius-full); font-size: var(--text-xs); border: 1.5px solid; }
+.requestMeta { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.requestMeta span { display: flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--color-text-muted); }
+.requestMessage { font-size: var(--text-sm); color: var(--color-text-secondary); background: var(--color-bg-secondary); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border-left: 3px solid var(--color-primary); line-height: 1.5; font-style: italic; }
+.requestActions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Upcoming */
+.upcomingList { display: flex; flex-direction: column; gap: var(--space-4); }
+.upcomingCard { padding: var(--space-5); display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
+.upcomingLeft { display: flex; align-items: center; gap: var(--space-5); flex: 1; }
+.upcomingDate { width: 56px; text-align: center; padding: var(--space-3); background: var(--color-primary-subtle); border-radius: var(--radius-md); border: 1px solid var(--color-primary); flex-shrink: 0; }
+.upcomingDay { font-size: 10px; font-weight: var(--font-bold); color: var(--color-primary); text-transform: uppercase; letter-spacing: 0.08em; }
+.upcomingDateNum { font-size: var(--text-lg); font-weight: var(--font-extrabold); color: var(--color-primary); }
+.upcomingTitle { font-size: var(--text-base); font-weight: var(--font-bold); color: var(--color-text); }
+.upcomingWith { font-size: var(--text-sm); color: var(--color-text-secondary); margin-top: 2px; }
+.upcomingActions { display: flex; gap: var(--space-2); flex-shrink: 0; }
+
+/* Completed */
+.creditsEarned { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--color-saffron-subtle); border: 1.5px solid var(--color-saffron); border-radius: var(--radius-lg); font-size: var(--text-sm); color: var(--color-text-secondary); margin-bottom: var(--space-5); }
+.completedExchange { display: flex; }
+
+.empty { text-align: center; padding: var(--space-16) 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+
+@media (max-width: 1024px) { .matchGrid { grid-template-columns: 1fr; } }
+@media (max-width: 768px) {
+  .headerInner { flex-direction: column; }
+  .inner { padding: var(--space-4); }
+  .upcomingCard { flex-direction: column; align-items: flex-start; }
+  .upcomingActions { width: 100%; }
+  .searchBar { min-width: unset; width: 100%; }
+}
