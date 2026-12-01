@@ -80,7 +80,7 @@ export default function RegisterPage() {
           </Link>
           <h2 className={styles.leftTitle}>Share your Hunar.<br/>Grow together.</h2>
           <p className={styles.leftSubtitle}>
-            India's professional platform for skill swaps, live learning and real collaboration.
+            India&apos;s professional platform for skill swaps, live learning and real collaboration.
           </p>
           <div className={styles.valuePoints}>
             {valuePoints.map((p, i) => (

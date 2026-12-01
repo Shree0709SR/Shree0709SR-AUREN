@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Search, Star, Users, Clock, BookOpen, PlusCircle, Play, ChevronRight, Award } from 'lucide-react';
+import { Search, Clock, BookOpen, PlusCircle, Play, ChevronRight, Award } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockCourses } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';

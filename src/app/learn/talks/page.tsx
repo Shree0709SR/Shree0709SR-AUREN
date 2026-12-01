@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Play, Calendar, Users, Clock, Radio, PlusCircle, Star, ChevronRight, Video } from 'lucide-react';
+import { Play, Calendar, Users, Clock, Radio, PlusCircle } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockWebinars } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';

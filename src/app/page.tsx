@@ -4,11 +4,11 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowRight, Zap, BookOpen, Users, Briefcase, Star, Play,
+  ArrowRight, Zap, BookOpen, Briefcase, Star, Play,
   CheckCircle, TrendingUp, Award, Globe, ChevronRight, Shield
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockWebinars, mockUsers, platformStats } from '@/lib/mockData';
+import { mockWebinars, platformStats } from '@/lib/mockData';
 import Footer from '@/components/layout/Footer';
 import styles from './page.module.css';
 import { ROUTES } from '@/lib/utils';
@@ -250,7 +250,7 @@ export default function LandingPage() {
       {/* ── FEATURES ─────────────────────────────────────────── */}
       <section className={`${styles.section} ${styles.featureSection}`}>
         <div className={styles.sectionInner}>
-          <div className={styles.sectionLabel}>What's inside</div>
+          <div className={styles.sectionLabel}>What&apos;s inside</div>
           <h2 className={styles.sectionTitle}>Five apps in one platform</h2>
           <p className={styles.sectionDesc}>Stop juggling LinkedIn, Coursera, Zoom, Jira, and email. Hunar connects everything through your skills.</p>
 
@@ -363,7 +363,7 @@ export default function LandingPage() {
                     <Star key={j} size={14} fill="currentColor" />
                   ))}
                 </div>
-                <p className={styles.testimonialText}>"{t.text}"</p>
+                <p className={styles.testimonialText}>&quot;{t.text}&quot;</p>
                 <div className={styles.testimonialAuthor}>
                   <strong>{t.author}</strong>
                   <span>{t.role}</span>

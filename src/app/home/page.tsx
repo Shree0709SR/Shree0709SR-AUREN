@@ -3,15 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Image, Video, FileText, BarChart2, Zap, ChevronDown,
+  Image, Video, FileText, BarChart2, Zap,
   Heart, MessageCircle, Share2, Bookmark, MoreHorizontal,
-  Play, Radio, Calendar, Users, TrendingUp, Award, Briefcase,
-  Star, ArrowRight, Bell, BookOpen, CheckCircle, Globe,
-  MapPin, Coffee, PlusCircle, ChevronRight, Sparkles
+  Play, Calendar, Users, TrendingUp, Award, Briefcase,
+  Bell, BookOpen, CheckCircle, Globe,
+  PlusCircle, Sparkles
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockPosts, mockWebinars, mockCourses, mockUsers, platformStats } from '@/lib/mockData';
+import { mockPosts, mockWebinars, mockCourses, mockUsers } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
 
@@ -36,7 +36,6 @@ function RichPostComposer() {
   const [postText, setPostText] = useState('');
   const [activeMode, setActiveMode] = useState<string | null>(null);
   const [pollOptions, setPollOptions] = useState(['', '']);
-  const [pollVoted, setPollVoted] = useState<number | null>(null);
 
   const modes = [
     { id: 'photo', Icon: Image, label: 'Photo', color: 'var(--color-teal)' },
@@ -608,8 +607,7 @@ function RightColumn() {
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState('For you');
-  const { user } = useAuth();
-  const [showPoll, setShowPoll] = useState(true);
+  const [showPoll] = useState(true);
 
   const feedPosts = [...mockPosts];
 

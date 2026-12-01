@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { 
   BarChart2, TrendingUp, Eye, MousePointer, Users, 
   Plus, Settings, ArrowRight, Target, Zap
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
-import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
 
 const campaigns = [
@@ -83,7 +81,7 @@ export default function BusinessPage() {
                 <span className="badge badge-primary">📢 Business</span>
               </div>
               <h1 className={styles.pageTitle}>Hunar Business</h1>
-              <p className={styles.pageSubtitle}>Reach India's most skilled professionals with clearly labelled ads</p>
+              <p className={styles.pageSubtitle}>Reach India&apos;s most skilled professionals with clearly labelled ads</p>
             </div>
             <button className="btn btn-primary">
               <Plus size={16} /> Create campaign
@@ -277,11 +275,11 @@ export default function BusinessPage() {
                   <div className="card" style={{ padding: 16 }}>
                     <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 8 }}>Sponsored · Your Business Name</div>
                     <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: 6, color: 'var(--color-text)' }}>Your ad headline will appear here</div>
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginBottom: 12, lineHeight: 1.5 }}>Your ad description — max 150 characters showing what you're offering to Hunar's users.</div>
+                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginBottom: 12, lineHeight: 1.5 }}>Your ad description — max 150 characters showing what you&apos;re offering to Hunar&apos;s users.</div>
                     <div className="btn btn-primary btn-sm btn-full">Learn more →</div>
                   </div>
                   <div className={styles.adNotes}>
-                    <div className={styles.adNote}><Zap size={13} style={{ color: 'var(--color-teal)' }} /> All ads are clearly labelled "Sponsored"</div>
+                    <div className={styles.adNote}><Zap size={13} style={{ color: 'var(--color-teal)' }} /> All ads are clearly labelled &quot;Sponsored&quot;</div>
                     <div className={styles.adNote}><Target size={13} style={{ color: 'var(--color-teal)' }} /> Targeted to relevant skill profiles only</div>
                     <div className={styles.adNote}><Users size={13} style={{ color: 'var(--color-teal)' }} /> Never retargeting or third-party tracking</div>
                   </div>
@@ -295,7 +293,7 @@ export default function BusinessPage() {
             <div>
               <h2 style={{ fontWeight: 700, fontSize: '20px', marginBottom: 8 }}>Audience targeting</h2>
               <p style={{ color: 'var(--color-text-muted)', marginBottom: 24 }}>
-                All targeting uses only Hunar's own first-party data. No third-party tracking. No retargeting across the web.
+                All targeting uses only Hunar&apos;s own first-party data. No third-party tracking. No retargeting across the web.
               </p>
               <div className={styles.targetingGrid}>
                 {targetingOptions.map(t => (
@@ -315,7 +313,7 @@ export default function BusinessPage() {
             <div style={{ maxWidth: 700 }}>
               <h2 style={{ fontWeight: 700, fontSize: '20px', marginBottom: 8 }}>Advertising guidelines</h2>
               <p style={{ color: 'var(--color-text-muted)', marginBottom: 24 }}>
-                Hunar's ad guidelines exist to protect users from misleading content. All ads are manually reviewed.
+                Hunar&apos;s ad guidelines exist to protect users from misleading content. All ads are manually reviewed.
               </p>
               {[
                 { title: 'Always allowed', items: ['Course promotions', 'Job listings', 'Tool and software products', 'Events and webinars', 'Professional services'], color: 'var(--color-teal)', icon: '✓' },

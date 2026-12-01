@@ -4,8 +4,8 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
-  Search, X, Filter, Users, BookOpen, Zap, Calendar, Briefcase,
-  TrendingUp, ChevronRight, Star, MapPin, Award, ArrowRight, SlidersHorizontal
+  Search, X, Users, BookOpen, Zap, Calendar,
+  TrendingUp, MapPin, SlidersHorizontal
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockUsers, mockCourses, mockWebinars, mockPosts } from '@/lib/mockData';
@@ -39,8 +39,11 @@ function SearchContent() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (searchParams?.get('q')) setQuery(searchParams.get('q')!);
+    const urlQuery = searchParams?.get('q');
     inputRef.current?.focus();
+    if (!urlQuery) return;
+    const timeout = window.setTimeout(() => setQuery(urlQuery), 0);
+    return () => window.clearTimeout(timeout);
   }, [searchParams]);
 
   const handleSearch = (q: string) => {
@@ -192,7 +195,7 @@ function SearchContent() {
           <>
             {/* Results */}
             <div className={styles.resultsHeader}>
-              <span className={styles.resultCount}>{totalResults} results for "<strong>{query}</strong>"</span>
+              <span className={styles.resultCount}>{totalResults} results for &quot;<strong>{query}</strong>&quot;</span>
             </div>
 
             {/* Tabs */}
@@ -352,7 +355,7 @@ function SearchContent() {
                 {totalResults === 0 && (
                   <div className={styles.noResults}>
                     <Search size={48} style={{ color: 'var(--color-text-muted)', margin: '0 auto 16px' }} />
-                    <h3>No results for "{query}"</h3>
+                    <h3>No results for &quot;{query}&quot;</h3>
                     <p>Try a different search, check your spelling, or browse trending skills.</p>
                     <div className={styles.trendingChips} style={{ justifyContent: 'center', marginTop: 20 }}>
                       {trendingSearches.slice(0, 4).map(s => <button key={s} className={styles.trendingChip} onClick={() => handleSearch(s)}>#{s}</button>)}

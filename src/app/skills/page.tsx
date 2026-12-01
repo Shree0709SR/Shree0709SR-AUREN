@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Search, Filter, Star, Zap, MessageSquare, UserPlus, MapPin, Clock, ChevronDown } from 'lucide-react';
+import { Search, Filter, Zap, MessageSquare, UserPlus, MapPin, Clock, ChevronDown } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockUsers, skillCategories } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';

@@ -4,10 +4,9 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Bell, Zap, MessageSquare, Award, Briefcase, Users,
-  CheckCheck, Settings, Filter, Calendar, BookOpen, Star
+  CheckCheck, Settings, Calendar, Star
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
-import { mockUsers } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
 

@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Mic, MicOff, Video, VideoOff, ScreenShare, ScreenShareOff,
-  MessageSquare, Hand, Smile, Settings, PhoneOff, ChevronRight,
-  X, Maximize2, Users, Edit3, Star, Zap, ChevronLeft, Award,
-  Volume2, Circle, StopCircle
+  MessageSquare, Hand, Smile, Settings, PhoneOff,
+  X, Users, Edit3, Star, Zap, ChevronLeft, Award,
+  Circle, StopCircle
 } from 'lucide-react';
 import { mockUsers } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';

@@ -704,3 +704,26 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-width: 1024px) {
   .hide-tablet { display: none !important; }
 }
+
+/* -- 26. Data saver mode ------------------------------------- */
+[data-data-saver='true'] .card,
+[data-data-saver='true'] .card:hover {
+  box-shadow: none;
+}
+[data-data-saver='true'] .card-hoverable:hover {
+  transform: none;
+  box-shadow: none;
+}
+[data-data-saver='true'] .skeleton,
+[data-data-saver='true'] .badge-live {
+  animation: none;
+}
+[data-data-saver='true'] .rangoli-bg {
+  background-image: none;
+}
+[data-data-saver='true'] .gradient-hero {
+  background: var(--color-primary-dark);
+}
+[data-data-saver='true'] .hide-in-data-saver {
+  display: none !important;
+}

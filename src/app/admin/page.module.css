@@ -1,0 +1,440 @@
+/* ── Admin console ─────────────────────────────────────────── */
+
+.adminLayout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+/* Sidebar */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #171a38;
+  color: rgba(255, 255, 255, 0.8);
+  padding: 20px 14px;
+}
+
+.sidebarHeader {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px 20px;
+  font-size: 15px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: -0.2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebarNav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 16px;
+}
+
+.sidebarItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.sidebarItem:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: white;
+}
+
+.sidebarItemActive {
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+.sidebarItemActive::before {
+  content: '';
+  width: 3px;
+  height: 16px;
+  margin-left: -12px;
+  border-radius: var(--radius-full);
+  background: var(--color-saffron);
+}
+
+.reportBadge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-red);
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.sidebarFooter {
+  margin-top: auto;
+  padding: 14px 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.exitAdmin {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.exitAdmin:hover { color: white; }
+
+/* Main */
+.adminMain { min-width: 0; }
+
+.adminTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  background: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.adminTitle {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.adminTopActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adminUser {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid var(--color-border);
+}
+
+.adminContent { padding: 24px 28px 40px; }
+
+/* Stats */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.statCard { padding: 16px 18px; }
+
+.statIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+}
+
+.statValue {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+}
+
+.statLabel {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.statChange {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.statUp { color: var(--color-teal); }
+.statDown { color: var(--color-red); }
+
+/* Charts */
+.chartsRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.chartCard { padding: var(--space-5); min-width: 0; }
+
+.chartHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.chartHeader h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chartArea { min-width: 0; }
+
+.chartLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+
+/* Flagged / reports */
+.alertCard {
+  padding: var(--space-5);
+  border-color: var(--color-saffron-subtle);
+}
+
+.flagRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.flagBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reportCard { padding: var(--space-5); margin-bottom: 12px; }
+
+.reportHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.reportContent {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+  font-style: italic;
+  margin-bottom: 14px;
+}
+
+.reportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.emptyReports {
+  padding: 52px 24px;
+  text-align: center;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.emptyReports h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.emptyReports p {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Users table */
+.tableHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.searchInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(360px, 100%);
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  background: var(--color-bg-elevated);
+}
+
+.table { overflow-x: auto; }
+
+.th {
+  padding: 12px 14px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tr { border-top: 1px solid var(--color-border); }
+.tr:hover { background: var(--color-bg-secondary); }
+
+.td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+/* Content rows */
+.contentRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.contentRow:last-child { border-bottom: none; }
+
+/* Platform */
+.platformGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.platformCard { padding: 16px 18px; }
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+}
+
+.statusGood {
+  background: var(--color-teal);
+  box-shadow: 0 0 0 3px var(--color-teal-subtle);
+}
+
+.statusWarn {
+  background: var(--color-saffron);
+  box-shadow: 0 0 0 3px var(--color-saffron-subtle);
+}
+
+.logsCard { padding: var(--space-5); }
+
+.logsList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 380px;
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.logRow {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 76px;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 12px;
+  font-size: 12px;
+  background: var(--color-bg-elevated);
+}
+
+.logLevel {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--color-teal);
+}
+
+.logMsg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.logTime {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.logWarn .logLevel { color: var(--color-saffron-dark); }
+.logWarn .logMsg { color: var(--color-saffron-dark); }
+.logError .logLevel { color: var(--color-red); }
+.logError .logMsg { color: var(--color-red); }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .chartsRow { grid-template-columns: 1fr 1fr; }
+  .platformGrid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 900px) {
+  .adminLayout { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+  .sidebarNav { flex-direction: row; flex-wrap: wrap; }
+  .sidebarItem { width: auto; }
+  .sidebarItemActive::before { display: none; }
+  .sidebarFooter { display: none; }
+  .statsGrid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .adminTopBar { padding: 12px 16px; flex-wrap: wrap; }
+  .adminContent { padding: 16px; }
+  .adminTopActions { width: 100%; flex-wrap: wrap; }
+  .adminUser { margin-left: auto; }
+  .statsGrid, .chartsRow, .platformGrid { grid-template-columns: 1fr; }
+  .flagRow { flex-wrap: wrap; }
+  .reportHeader { flex-wrap: wrap; }
+  .logRow { grid-template-columns: 44px minmax(0, 1fr); }
+  .logTime { display: none; }
+}

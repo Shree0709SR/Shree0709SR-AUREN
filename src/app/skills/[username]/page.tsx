@@ -4,13 +4,13 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  MapPin, Star, Zap, MessageSquare, UserPlus, Share2, MoreHorizontal,
-  Award, Briefcase, GraduationCap, Globe, Twitter, Linkedin, Edit2,
-  CheckCircle, TrendingUp, ChevronRight, ExternalLink, Clock, Users,
+  MapPin, Star, Zap, MessageSquare, UserPlus, MoreHorizontal,
+  Award, Briefcase, GraduationCap, Globe, Link2, AtSign, Edit2,
+  CheckCircle, TrendingUp, ExternalLink, Clock, Users,
   BookOpen, Calendar, Shield
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
-import { mockUsers, mockPosts, mockCourses } from '@/lib/mockData';
+import { mockUsers, mockPosts } from '@/lib/mockData';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/lib/utils';
 import SwapRequestModal from '@/components/skills/SwapRequestModal';
@@ -203,8 +203,8 @@ export default function ProfilePage() {
               <div className={`${styles.infoCard} card`}>
                 <h3 className={styles.cardTitle}>Links</h3>
                 {[
-                  { icon: <Linkedin size={15} />, label: 'LinkedIn', url: '#' },
-                  { icon: <Twitter size={15} />, label: 'Twitter / X', url: '#' },
+                  { icon: <Link2 size={15} />, label: 'LinkedIn', url: '#' },
+                  { icon: <AtSign size={15} />, label: 'Twitter / X', url: '#' },
                   { icon: <Globe size={15} />, label: 'Website', url: '#' },
                   { icon: <ExternalLink size={15} />, label: 'GitHub', url: '#' },
                 ].map(l => (
@@ -235,7 +235,7 @@ export default function ProfilePage() {
                     <p style={{ lineHeight: 1.7, color: 'var(--color-text-secondary)', fontSize: '15px' }}>
                       Full-stack engineer with 6+ years of experience building scalable products for millions of users. 
                       Passionate about teaching and have mentored 50+ students through Hunar swaps. 
-                      I believe the best way to master a skill is to teach it — that's why I love Hunar.
+                      I believe the best way to master a skill is to teach it — that&apos;s why I love Hunar.
                       Currently exploring machine learning and would love to swap my React/TypeScript expertise for ML fundamentals.
                     </p>
                   </div>
@@ -427,7 +427,7 @@ export default function ProfilePage() {
                           </div>
                         </div>
                       </div>
-                      <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.6, marginTop: 10 }}>"{r.text}"</p>
+                      <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.6, marginTop: 10 }}>&quot;{r.text}&quot;</p>
                     </div>
                   ))}
                 </div>

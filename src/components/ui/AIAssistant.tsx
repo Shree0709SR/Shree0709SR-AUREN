@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Zap, Send, Sparkles, Users, FileText, Search, ChevronRight, Loader2 } from 'lucide-react';
+import { X, Send, Sparkles, Users, FileText, Search, ChevronRight, Loader2 } from 'lucide-react';
 import { mockUsers } from '@/lib/mockData';
 import styles from './AIAssistant.module.css';
 
@@ -96,7 +96,7 @@ export default function AIAssistant() {
                 <div className={styles.greeting}>
                   <div className={styles.aiAvatar}><Sparkles size={20} /></div>
                   <div className={styles.greetingText}>
-                    <strong>Hi! I'm your Hunar AI.</strong><br />
+                    <strong>Hi! I&apos;m your Hunar AI.</strong><br />
                     I can find swap matches, summarise your workspace, and answer questions about Hunar.
                   </div>
                 </div>
