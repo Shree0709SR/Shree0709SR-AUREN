@@ -411,6 +411,7 @@
 }
 
 /* Testimonials */
+.testimonialSection { background: var(--color-bg-secondary); }
 .testimonials {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

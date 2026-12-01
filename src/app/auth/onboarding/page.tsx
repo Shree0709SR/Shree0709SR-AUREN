@@ -59,7 +59,6 @@ export default function OnboardingPage() {
     follow: { title: 'Follow people to get started', desc: 'Your home feed will fill up with their posts and updates. You can always change this later.', min: 1, label: 'person' },
   };
   const meta = stepMeta[step];
-  const canProceed = step === 'teach' ? teaches.length >= 1 : step === 'learn' ? learns.length >= 1 : following.length >= 1;
 
   return (
     <div className={styles.page}>

@@ -23,8 +23,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const stored = localStorage.getItem('hunar-theme') as Theme | null;
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const initial = stored ?? (prefersDark ? 'dark' : 'light');
-    setThemeState(initial);
     document.documentElement.setAttribute('data-theme', initial);
+    const timeout = window.setTimeout(() => setThemeState(initial), 0);
+    return () => window.clearTimeout(timeout);
   }, []);
 
   const setTheme = (t: Theme) => {

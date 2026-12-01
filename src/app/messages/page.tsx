@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Search, Edit, MoreHorizontal, Paperclip, Smile, Send, Video, Phone, Info } from 'lucide-react';
+import { Search, Edit, Paperclip, Smile, Send, Video, Phone, Info } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockUsers } from '@/lib/mockData';
 import styles from './page.module.css';

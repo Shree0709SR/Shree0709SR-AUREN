@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Play, ArrowRight, CheckCircle, Zap, BookOpen, Briefcase, BarChart2, Users, Award } from 'lucide-react';
+import { Play, ArrowRight, CheckCircle, Users, Award } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
@@ -27,7 +27,7 @@ export default function DemoHubPage() {
   const [activeDemo, setActiveDemo] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState(0);
 
-  const module = demoModules.find(m => m.id === activeDemo);
+  const activeModule = demoModules.find(m => m.id === activeDemo);
 
   return (
     <div className={styles.page}>
@@ -122,13 +122,13 @@ export default function DemoHubPage() {
             <div className={`${styles.tourPanel} card animate-scaleIn`}>
               <div className={styles.tourHeader}>
                 <div>
-                  <span style={{ fontSize: '24px', marginRight: 10 }}>{module?.emoji}</span>
-                  <span style={{ fontWeight: 700, fontSize: '18px' }}>{module?.title} — Guided Tour</span>
+                  <span style={{ fontSize: '24px', marginRight: 10 }}>{activeModule?.emoji}</span>
+                  <span style={{ fontWeight: 700, fontSize: '18px' }}>{activeModule?.title} — Guided Tour</span>
                 </div>
                 <button className="btn btn-ghost btn-sm" onClick={() => setActiveDemo(null)}>✕ Exit</button>
               </div>
               <div className={styles.tourSteps}>
-                {module?.steps.map((step, i) => (
+                {activeModule?.steps.map((step, i) => (
                   <button
                     key={i}
                     className={`${styles.tourStep} ${i === activeStep ? styles.tourStepActive : ''} ${i < activeStep ? styles.tourStepDone : ''}`}
@@ -143,16 +143,16 @@ export default function DemoHubPage() {
               </div>
               <div className={styles.tourContent}>
                 <div className={styles.tourContentInner}>
-                  <div style={{ fontSize: '48px', marginBottom: 16 }}>{module?.emoji}</div>
+                  <div style={{ fontSize: '48px', marginBottom: 16 }}>{activeModule?.emoji}</div>
                   <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: 8, color: 'var(--color-text)' }}>
-                    Step {activeStep + 1}: {module?.steps[activeStep]}
+                    Step {activeStep + 1}: {activeModule?.steps[activeStep]}
                   </h3>
                   <p style={{ color: 'var(--color-text-secondary)', marginBottom: 24, maxWidth: 400 }}>
-                    This is a demo walkthrough. In the real app, you'd see live data here.
+                    This is a demo walkthrough. In the real app, you&apos;d see live data here.
                     Click the links below to explore the actual page.
                   </p>
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-                    {activeStep < (module?.steps.length ?? 0) - 1 && (
+                    {activeStep < (activeModule?.steps.length ?? 0) - 1 && (
                       <button className="btn btn-primary" onClick={() => setActiveStep(s => s + 1)}>
                         Next step <ArrowRight size={16} />
                       </button>

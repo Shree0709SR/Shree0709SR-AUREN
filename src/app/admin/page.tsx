@@ -3,12 +3,12 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Users, TrendingUp, Zap, BookOpen, Radio, Briefcase, AlertTriangle,
-  CheckCircle, XCircle, Shield, Bell, Settings, Eye, Ban, Flag,
+  Users, Zap, BookOpen, Radio, Briefcase, AlertTriangle,
+  CheckCircle, XCircle, Shield, Bell, Eye, Ban, Flag,
   BarChart2, Download, Search, ChevronRight, ArrowUp, ArrowDown,
-  RefreshCw, Globe, Star, Calendar, Award, Database, Server, Activity
+  RefreshCw, Globe, Star, Award, Database, Server, Activity
 } from 'lucide-react';
-import { mockUsers, mockPosts, mockWebinars, mockCourses, platformStats } from '@/lib/mockData';
+import { mockUsers, mockPosts, mockWebinars, mockCourses } from '@/lib/mockData';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
@@ -334,7 +334,7 @@ export default function AdminPage() {
                     <span className="badge badge-red"><Flag size={11} /> {f.reason}</span>
                     <span style={{ fontSize: '12px', color: 'var(--color-red)', fontWeight: 700 }}>{f.reports} reports</span>
                   </div>
-                  <div className={styles.reportContent}>"{f.content}"</div>
+                  <div className={styles.reportContent}>&quot;{f.content}&quot;</div>
                   <div className={styles.reportActions}>
                     <button className="btn btn-teal" onClick={() => setDismissedFlags(d => [...d, f.id])}>
                       <CheckCircle size={15} /> Approve — keep content

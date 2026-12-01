@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { mockUsers } from '@/lib/mockData';
 
 export type UserRole = 'personal' | 'educator' | 'company_admin' | 'advertiser';
 
@@ -125,13 +124,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentContext, setCurrentContext] = useState<UserRole>('personal');
 
   useEffect(() => {
+    let parsed: AuthUser | null = null;
     const stored = sessionStorage.getItem('hunar-user');
     if (stored) {
-      const parsed = JSON.parse(stored);
-      setUser(parsed);
-      setCurrentContext(parsed.role);
+      try {
+        parsed = JSON.parse(stored) as AuthUser;
+      } catch {
+        sessionStorage.removeItem('hunar-user');
+      }
     }
-    setIsLoading(false);
+    const timeout = window.setTimeout(() => {
+      if (parsed) {
+        setUser(parsed);
+        setCurrentContext(parsed.role);
+      }
+      setIsLoading(false);
+    }, 0);
+    return () => window.clearTimeout(timeout);
   }, []);
 
   const persistUser = (u: AuthUser) => {
@@ -140,7 +149,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentContext(u.role);
   };
 
-  const login = async (email: string, _password: string) => {
+  const login = async (email: string, password: string) => {
+    void password;
     setIsLoading(true);
     await new Promise(r => setTimeout(r, 1000)); // Simulate API
     const mockUser: AuthUser = {

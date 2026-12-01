@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Search, Bell, MessageSquare, Plus, Sun, Moon, ChevronDown,
-  Zap, LogOut, Settings, User, Shield, Briefcase, Menu, X
+  Zap, LogOut, Settings, User, Briefcase, X
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';

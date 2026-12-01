@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Zap, Calendar, Clock, Video, MessageSquare, ChevronRight, ChevronLeft, Check } from 'lucide-react';
+import { X, Zap, Video, MessageSquare, ChevronRight, ChevronLeft, Check } from 'lucide-react';
 import { MockUser } from '@/lib/mockData';
 import styles from './SwapRequestModal.module.css';
 
@@ -54,7 +54,7 @@ export default function SwapRequestModal({ targetUser, onClose }: Props) {
             <h2 className={styles.successTitle}>Swap request sent!</h2>
             <p className={styles.successDesc}>
               You requested to teach <strong>{mySkill}</strong> in exchange for <strong>{theirSkill}</strong> from {targetUser.name}.<br />
-              You'll get a notification when they respond.
+              You&apos;ll get a notification when they respond.
             </p>
             <div className={styles.successMeta}>
               <span>📅 {selectedDay}</span>

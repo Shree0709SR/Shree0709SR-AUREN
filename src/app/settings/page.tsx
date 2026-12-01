@@ -2,12 +2,13 @@
 
 import React, { useState } from 'react';
 import {
-  User, Bell, Shield, CreditCard, Globe, Moon, Sun, Smartphone,
-  Eye, Lock, Trash2, Download, ChevronRight, Check, Zap
+  User, Bell, Shield, CreditCard, Globe, Moon, Sun,
+  Lock, Trash2, Download, ChevronRight, Check, Zap, Gauge
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useDataSaver } from '@/contexts/DataSaverContext';
 import styles from './page.module.css';
 
 const sections = [
@@ -36,6 +37,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 export default function SettingsPage() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { dataSaver, toggleDataSaver } = useDataSaver();
   const [activeSection, setActiveSection] = useState('profile');
 
   // Notification prefs
@@ -217,7 +219,7 @@ export default function SettingsPage() {
                 <div className={styles.card}>
                   <h3 className={styles.cardSubtitle}>Data & Privacy</h3>
                   <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: 16, lineHeight: 1.6 }}>
-                    Hunar stores only the data necessary to run the platform. We comply with India's Digital Personal Data Protection Act (DPDP) 2023. We never sell your data to third parties.
+                    Hunar stores only the data necessary to run the platform. We comply with India&apos;s Digital Personal Data Protection Act (DPDP) 2023. We never sell your data to third parties.
                   </p>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <button className="btn btn-outline btn-sm"><Download size={13} /> Download my data</button>
@@ -258,6 +260,27 @@ export default function SettingsPage() {
                         {f}
                       </button>
                     ))}
+                  </div>
+                </div>
+                <div className={styles.card}>
+                  <h3 className={styles.cardSubtitle}>Data & performance</h3>
+                  <div className={styles.settingRow}>
+                    <div>
+                      <div className={styles.settingLabel}>Data saver</div>
+                      <div className={styles.settingDesc}>
+                        Reduce animations, shadows and media weight on slow or metered connections.
+                      </div>
+                    </div>
+                    <Toggle checked={dataSaver} onChange={toggleDataSaver} />
+                  </div>
+                  <div className={styles.settingRow}>
+                    <div>
+                      <div className={styles.settingLabel}>Offline access</div>
+                      <div className={styles.settingDesc}>
+                        Recently visited pages and the app shell are cached on this device for offline use.
+                      </div>
+                    </div>
+                    <span className="badge badge-teal"><Gauge size={12} /> Enabled</span>
                   </div>
                 </div>
               </div>

@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Plus, Users, CheckSquare, MessageSquare, Calendar, ChevronRight,
-  TrendingUp, Clock, AlertCircle, Building2, FolderKanban, Zap
+  Plus, Users, CheckSquare, Calendar,
+  TrendingUp, Clock, Building2, Zap
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockWorkspace, mockTasks, mockUsers } from '@/lib/mockData';
@@ -92,6 +92,9 @@ export default function WorkPage() {
               <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginTop: 4 }}>{ws.description}</p>
             </div>
             <div style={{ display: 'flex', gap: 10, flexShrink: 0 }}>
+              <Link href={ROUTES.workspace(ws.id)} className="btn btn-teal btn-sm">
+                Open workspace
+              </Link>
               <button className="btn btn-outline btn-sm">
                 <Plus size={14} /> New workspace
               </button>

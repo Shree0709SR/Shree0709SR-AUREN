@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Zap, Clock, CheckCircle, XCircle, Calendar, Video, MessageSquare,
-  Star, ChevronRight, Plus, ArrowRight, Award, Filter, Search
+  Star, ChevronRight, Plus, ArrowRight, Award, Search
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockUsers } from '@/lib/mockData';
@@ -210,7 +210,7 @@ export default function SwapsPage() {
                       </div>
 
                       {req.message && (
-                        <div className={styles.requestMessage}>"{req.message}"</div>
+                        <div className={styles.requestMessage}>&quot;{req.message}&quot;</div>
                       )}
 
                       <div className={styles.requestActions}>
@@ -331,7 +331,7 @@ export default function SwapsPage() {
             <div>
               <div className={styles.creditsEarned}>
                 <Award size={20} style={{ color: 'var(--color-saffron)' }} />
-                <strong>You've completed {completedSessions.length} swaps</strong> and earned <strong>3 Hunar credits</strong>
+                <strong>You&apos;ve completed {completedSessions.length} swaps</strong> and earned <strong>3 Hunar credits</strong>
               </div>
               <h2 className={styles.sectionTitle}>Past sessions</h2>
               <div className={styles.requestList}>
@@ -354,7 +354,7 @@ export default function SwapsPage() {
                     <div className={styles.completedExchange}>
                       <span className="badge badge-teal">✓ {sess.iTeach} ↔ {sess.theyTeach}</span>
                     </div>
-                    <div className={styles.requestMessage}>"{sess.review}"</div>
+                    <div className={styles.requestMessage}>&quot;{sess.review}&quot;</div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                       <button className="btn btn-outline btn-sm"><Zap size={13} /> Swap again</button>
                       <Link href={ROUTES.messages} className="btn btn-ghost btn-sm"><MessageSquare size={13} /> Message</Link>

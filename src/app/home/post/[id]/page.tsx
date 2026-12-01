@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Heart, MessageCircle, Share2, Bookmark, MoreHorizontal,
-  ArrowLeft, Zap, Award, Briefcase, Bell, Send, ChevronRight,
-  TrendingUp, Users, Globe, Loader2
+  ArrowLeft, Zap, Award, Briefcase, Bell, Send,
+  TrendingUp, Globe, Loader2
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockPosts, mockUsers } from '@/lib/mockData';

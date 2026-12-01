@@ -249,6 +249,17 @@
 
 @media (max-width: 768px) {
   .searchWrap { display: none; }
+  .searchOpen {
+    display: flex;
+    position: absolute;
+    left: var(--space-4);
+    right: var(--space-4);
+    top: calc(100% + var(--space-2));
+    max-width: none;
+    background: var(--color-bg-elevated);
+    box-shadow: var(--shadow-lg);
+    z-index: 20;
+  }
   .inner { padding: 0 var(--space-4); gap: var(--space-2); }
   .logoText { font-size: var(--text-lg); }
 }

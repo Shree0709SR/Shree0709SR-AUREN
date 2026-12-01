@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { DataSaverProvider } from '@/contexts/DataSaverContext';
+import OfflineBanner from '@/components/ui/OfflineBanner';
+import ServiceWorkerRegister from '@/components/ui/ServiceWorkerRegister';
 import '@/styles/globals.css';
 import '@/styles/animations.css';
 
@@ -10,6 +13,12 @@ export const metadata: Metadata = {
   keywords: ['skill swap', 'learning', 'webinars', 'courses', 'mentoring', 'India', 'professional network', 'Hunar'],
   authors: [{ name: 'Hunar Team' }],
   manifest: '/manifest.json',
+  applicationName: 'Hunar',
+  appleWebApp: {
+    capable: true,
+    title: 'Hunar',
+    statusBarStyle: 'default',
+  },
   icons: {
     icon: '/favicon.ico',
     apple: '/apple-touch-icon.png',
@@ -47,7 +56,11 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <AuthProvider>
-            {children}
+            <DataSaverProvider>
+              <OfflineBanner />
+              <ServiceWorkerRegister />
+              {children}
+            </DataSaverProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

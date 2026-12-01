@@ -3,9 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Users, Globe, Lock, Plus, Search, TrendingUp, MessageSquare,
-  BookOpen, Zap, Settings, Bell, ChevronRight, LogIn,
-  Star, Calendar, Pin
+  Users, Globe, Lock, Plus, Search, MessageSquare,
+  BookOpen, Zap, LogIn, Star, Pin
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import { mockUsers, mockPosts } from '@/lib/mockData';
