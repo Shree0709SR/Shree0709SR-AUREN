@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { apiFetch, apiPatch, apiPost } from '@/lib/apiClient';
 
 export type UserRole = 'personal' | 'educator' | 'company_admin' | 'advertiser';
 
@@ -24,11 +25,12 @@ export interface AuthUser {
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  loginAsDemo: (role: 'student' | 'educator' | 'company' | 'advertiser') => void;
-  register: (data: RegisterData) => Promise<void>;
-  logout: () => void;
-  updateUser: (updates: Partial<AuthUser>) => void;
+  login: (email: string, password: string) => Promise<AuthUser>;
+  loginAsDemo: (role: 'student' | 'educator' | 'company' | 'advertiser') => Promise<AuthUser>;
+  register: (data: RegisterData) => Promise<AuthUser>;
+  logout: () => Promise<void>;
+  updateUser: (updates: Partial<AuthUser>) => Promise<void>;
+  refreshUser: () => Promise<AuthUser | null>;
   switchContext: (role: UserRole) => void;
   currentContext: UserRole;
 }
@@ -42,80 +44,11 @@ export interface RegisterData {
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-const demoAccounts: Record<string, AuthUser> = {
-  student: {
-    id: 'demo-student',
-    name: 'Arjun Sharma',
-    email: 'arjun@demo.hunar.in',
-    avatar: undefined,
-    headline: 'CS Student at IIT Delhi | Learning React & ML',
-    city: 'New Delhi',
-    role: 'personal',
-    swapCredits: 3,
-    profileStrength: 72,
-    isVerified: false,
-    isDemo: true,
-    contexts: [{ type: 'personal', label: 'Personal' }],
-    onboardingComplete: true,
-    intent: 'learn',
-  },
-  educator: {
-    id: 'demo-educator',
-    name: 'Priya Nair',
-    email: 'priya@demo.hunar.in',
-    avatar: undefined,
-    headline: 'Full-Stack Engineer & Educator | 5+ yrs teaching',
-    city: 'Bangalore',
-    role: 'educator',
-    swapCredits: 12,
-    profileStrength: 94,
-    isVerified: true,
-    isDemo: true,
-    contexts: [
-      { type: 'personal', label: 'Personal' },
-      { type: 'educator', label: 'Educator' },
-    ],
-    onboardingComplete: true,
-    intent: 'teach',
-  },
-  company: {
-    id: 'demo-company',
-    name: 'Rahul Mehta',
-    email: 'rahul@agritech.demo.hunar.in',
-    avatar: undefined,
-    headline: 'Product Lead @ AgriTech Innovations',
-    city: 'Pune',
-    role: 'company_admin',
-    swapCredits: 0,
-    profileStrength: 88,
-    isVerified: true,
-    isDemo: true,
-    contexts: [
-      { type: 'personal', label: 'Personal' },
-      { type: 'company_admin', label: 'Company: AgriTech Innovations' },
-    ],
-    onboardingComplete: true,
-    intent: 'work',
-  },
-  advertiser: {
-    id: 'demo-advertiser',
-    name: 'Sunita Kapoor',
-    email: 'sunita@edutech.demo.hunar.in',
-    avatar: undefined,
-    headline: 'Marketing Head @ EduTech Solutions',
-    city: 'Mumbai',
-    role: 'advertiser',
-    swapCredits: 0,
-    profileStrength: 90,
-    isVerified: true,
-    isDemo: true,
-    contexts: [
-      { type: 'personal', label: 'Personal' },
-      { type: 'advertiser', label: 'Business: EduTech Solutions' },
-    ],
-    onboardingComplete: true,
-    intent: 'business',
-  },
+const demoRoleMap: Record<'student' | 'educator' | 'company' | 'advertiser', UserRole> = {
+  student: 'personal',
+  educator: 'educator',
+  company: 'company_admin',
+  advertiser: 'advertiser',
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -123,104 +56,106 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [currentContext, setCurrentContext] = useState<UserRole>('personal');
 
-  useEffect(() => {
-    let parsed: AuthUser | null = null;
-    const stored = sessionStorage.getItem('hunar-user');
-    if (stored) {
-      try {
-        parsed = JSON.parse(stored) as AuthUser;
-      } catch {
-        sessionStorage.removeItem('hunar-user');
+  const refreshUser = async (): Promise<AuthUser | null> => {
+    try {
+      const { data } = await apiFetch<{ user: AuthUser | null }>('/api/auth/me');
+      setUser(data.user);
+      if (data.user) {
+        setCurrentContext(data.user.role);
       }
+      return data.user;
+    } catch {
+      setUser(null);
+      return null;
     }
-    const timeout = window.setTimeout(() => {
-      if (parsed) {
-        setUser(parsed);
-        setCurrentContext(parsed.role);
-      }
-      setIsLoading(false);
-    }, 0);
-    return () => window.clearTimeout(timeout);
+  };
+
+  useEffect(() => {
+    let active = true;
+    refreshUser().finally(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const persistUser = (u: AuthUser) => {
-    sessionStorage.setItem('hunar-user', JSON.stringify(u));
-    setUser(u);
-    setCurrentContext(u.role);
+  const login = async (email: string, password: string): Promise<AuthUser> => {
+    const { data } = await apiPost<{ user: AuthUser }>('/api/auth/login', { email, password });
+    setUser(data.user);
+    setCurrentContext(data.user.role);
+    return data.user;
   };
 
-  const login = async (email: string, password: string) => {
-    void password;
-    setIsLoading(true);
-    await new Promise(r => setTimeout(r, 1000)); // Simulate API
-    const mockUser: AuthUser = {
-      id: 'user-1',
-      name: 'You',
-      email,
-      headline: 'New to Hunar',
-      city: 'India',
-      role: 'personal',
-      swapCredits: 0,
-      profileStrength: 25,
-      isVerified: false,
-      isDemo: false,
-      contexts: [{ type: 'personal', label: 'Personal' }],
-      onboardingComplete: false,
-    };
-    persistUser(mockUser);
-    setIsLoading(false);
+  const loginAsDemo = async (
+    role: 'student' | 'educator' | 'company' | 'advertiser',
+  ): Promise<AuthUser> => {
+    const mappedRole = demoRoleMap[role];
+    const { data } = await apiPost<{ user: AuthUser }>('/api/auth/demo', { role: mappedRole });
+    setUser(data.user);
+    setCurrentContext(data.user.role);
+    return data.user;
   };
 
-  const loginAsDemo = (role: 'student' | 'educator' | 'company' | 'advertiser') => {
-    const demoUser = demoAccounts[role];
-    persistUser(demoUser);
+  const register = async (payload: RegisterData): Promise<AuthUser> => {
+    const { data } = await apiPost<{ user: AuthUser }>('/api/auth/register', payload);
+    setUser(data.user);
+    setCurrentContext(data.user.role);
+    return data.user;
   };
 
-  const register = async (data: RegisterData) => {
-    setIsLoading(true);
-    await new Promise(r => setTimeout(r, 1200)); // Simulate API
-    const newUser: AuthUser = {
-      id: `user-${Date.now()}`,
-      name: data.name,
-      email: data.email,
-      role: 'personal',
-      swapCredits: 0,
-      profileStrength: 15,
-      isVerified: false,
-      isDemo: false,
-      contexts: [{ type: 'personal', label: 'Personal' }],
-      onboardingComplete: false,
-      intent: data.intent,
-    };
-    persistUser(newUser);
-    setIsLoading(false);
+  const logout = async () => {
+    try {
+      await apiPost('/api/auth/logout');
+    } finally {
+      setUser(null);
+      setCurrentContext('personal');
+    }
   };
 
-  const logout = () => {
-    sessionStorage.removeItem('hunar-user');
-    setUser(null);
-    setCurrentContext('personal');
-  };
-
-  const updateUser = (updates: Partial<AuthUser>) => {
+  const updateUser = async (updates: Partial<AuthUser>) => {
     if (!user) return;
-    const updated = { ...user, ...updates };
-    persistUser(updated);
+    const allowedPayload: Record<string, unknown> = {};
+    if (updates.name !== undefined) allowedPayload.name = updates.name;
+    if (updates.headline !== undefined) allowedPayload.headline = updates.headline;
+    if (updates.city !== undefined) allowedPayload.city = updates.city;
+    if (updates.avatar !== undefined) allowedPayload.avatar = updates.avatar;
+    if (updates.intent !== undefined) allowedPayload.intent = updates.intent;
+    if (updates.onboardingComplete !== undefined) {
+      allowedPayload.onboardingComplete = updates.onboardingComplete;
+    }
+
+    if (Object.keys(allowedPayload).length > 0) {
+      const { data } = await apiPatch<{ user: AuthUser }>('/api/me', allowedPayload);
+      setUser(data.user);
+      setCurrentContext(data.user.role);
+      return;
+    }
+    setUser({ ...user, ...updates });
   };
 
   const switchContext = (role: UserRole) => {
     setCurrentContext(role);
     if (user) {
-      const updated = { ...user, role };
-      persistUser(updated);
+      setUser({ ...user, role });
     }
   };
 
   return (
-    <AuthContext.Provider value={{
-      user, isLoading, login, loginAsDemo, register, logout,
-      updateUser, switchContext, currentContext,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        login,
+        loginAsDemo,
+        register,
+        logout,
+        updateUser,
+        refreshUser,
+        switchContext,
+        currentContext,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

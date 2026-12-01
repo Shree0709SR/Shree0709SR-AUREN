@@ -53,22 +53,38 @@ export const workspaceCreateSchema = z.object({
   logoUrl: z.string().trim().max(500).optional(),
 });
 
-export const workspaceUpdateSchema = workspaceCreateSchema.partial().extend({
+export const workspaceUpdateSchema = z.object({
+  name: z.string().trim().min(2, 'Workspace name is too short.').max(120).optional(),
+  description: z.string().trim().max(2000).optional(),
+  category: workspaceCategory.optional(),
+  purpose: workspacePurpose.optional(),
+  visibility: visibility.optional(),
+  logoUrl: z.string().trim().max(500).optional(),
   status: z.enum(['active', 'archived']).optional(),
+});
+
+export const workspaceArchiveSchema = z.object({
+  action: z.enum(['archive', 'restore']).default('archive'),
 });
 
 export const memberRoleSchema = z.object({ role: assignableRole });
 
+export const transferOwnershipSchema = z.object({
+  targetMemberId: objectId,
+});
+
 export const invitationCreateSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.').optional(),
+  userId: objectId.optional(),
   role: assignableRole,
   message: z.string().trim().max(1000).optional(),
   expiresInDays: z.number().int().min(1).max(30).default(7),
+}).refine((val) => Boolean(val.email || val.userId), {
+  message: 'Select a user or enter a valid email address.',
 });
 
 export const invitationActionSchema = z.object({
-  token: z.string().min(20, 'Invalid invitation token.'),
-  action: z.enum(['accept', 'reject']),
+  token: z.string().min(10, 'Invalid invitation token.').optional(),
 });
 
 export const joinRequestSchema = z.object({
@@ -87,10 +103,21 @@ export const projectCreateSchema = z.object({
   deadline: isoDate.optional(),
   priority: priority.default('medium'),
   status: projectStatus.default('planning'),
+  managerId: objectId.optional(),
   memberIds: z.array(objectId).max(100).default([]),
 });
 
-export const projectUpdateSchema = projectCreateSchema.partial();
+export const projectUpdateSchema = z.object({
+  title: z.string().trim().min(2, 'Project title is too short.').max(160).optional(),
+  description: z.string().trim().max(4000).optional(),
+  category: z.string().trim().max(80).optional(),
+  startDate: isoDate.optional(),
+  deadline: isoDate.optional(),
+  priority: priority.optional(),
+  status: projectStatus.optional(),
+  managerId: objectId.optional(),
+  memberIds: z.array(objectId).max(100).optional(),
+});
 
 export const stageCreateSchema = z.object({
   title: z.string().trim().min(2, 'Milestone title is too short.').max(160),
@@ -100,7 +127,13 @@ export const stageCreateSchema = z.object({
   status: stageStatus.default('pending'),
 });
 
-export const stageUpdateSchema = stageCreateSchema.partial();
+export const stageUpdateSchema = z.object({
+  title: z.string().trim().min(2, 'Milestone title is too short.').max(160).optional(),
+  description: z.string().trim().max(2000).optional(),
+  deadline: isoDate.optional(),
+  assigneeId: objectId.optional(),
+  status: stageStatus.optional(),
+});
 
 export const stageReorderSchema = z.object({
   stages: z.array(z.object({ id: objectId, order: z.number().int().min(0) })).min(1),
@@ -117,7 +150,16 @@ export const taskCreateSchema = z.object({
   dependsOn: z.array(objectId).max(50).default([]),
 });
 
-export const taskUpdateSchema = taskCreateSchema.partial();
+export const taskUpdateSchema = z.object({
+  title: z.string().trim().min(2, 'Task title is too short.').max(160).optional(),
+  description: z.string().trim().max(4000).optional(),
+  status: taskStatus.optional(),
+  priority: priority.optional(),
+  deadline: isoDate.optional(),
+  assigneeId: objectId.optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+  dependsOn: z.array(objectId).max(50).optional(),
+});
 
 export const dependencySchema = z.object({
   dependsOnTaskId: objectId,

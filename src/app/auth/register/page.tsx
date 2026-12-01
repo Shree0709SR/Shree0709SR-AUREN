@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, CheckCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { errorMessage } from '@/lib/apiClient';
 import { intentOptions } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
@@ -52,8 +53,9 @@ export default function RegisterPage() {
     try {
       await register({ name: form.name, email: form.email, password: form.password, intent: intent ?? form.intent });
       router.push(ROUTES.onboarding);
-    } catch {
-      setStep('intent');
+    } catch (err) {
+      setErrors({ general: errorMessage(err) });
+      setStep('account');
       setLoading(false);
     }
   };
@@ -131,6 +133,8 @@ export default function RegisterPage() {
               </button>
 
               <div className="divider">or</div>
+
+              {errors.general && <div className="form-error" style={{ marginBottom: 12, textAlign: 'center' }}>{errors.general}</div>}
 
               <div className={styles.formFields}>
                 <div className="form-group">

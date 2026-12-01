@@ -1,183 +1,324 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, Sparkles, Users, FileText, Search, ChevronRight, Loader2 } from 'lucide-react';
-import { mockUsers } from '@/lib/mockData';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import {
+  Check, Copy, Loader2, MessageSquare, Plus, RotateCcw, Send, Sparkles, Trash2, X,
+} from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiDelete, apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
+import type { AIContextSection, AIConversationDTO, AIMessageDTO } from '@/types/platform';
 import styles from './AIAssistant.module.css';
 
-type AIMode = 'home' | 'match' | 'summary' | 'ask';
-
-interface Message {
-  role: 'user' | 'ai';
-  text: string;
+function detectSection(pathname: string | null): { section: AIContextSection; contextId?: string } {
+  if (!pathname) return { section: 'home' };
+  if (pathname.startsWith('/learn/host')) return { section: 'hosting' };
+  if (pathname.startsWith('/learn')) return { section: 'learning' };
+  if (pathname.startsWith('/skills')) return { section: 'skills' };
+  if (pathname.startsWith('/work/')) {
+    const id = pathname.split('/')[2];
+    return { section: 'workspace', contextId: id };
+  }
+  if (pathname.startsWith('/work')) return { section: 'workspace' };
+  return { section: 'home' };
 }
 
-const aiResponses: Record<string, string> = {
-  default: "I found 3 great matches for your skills! Priya Nair teaches React and wants Machine Learning — perfect swap. Want me to send a request?",
-  match: "Based on your profile, here are your top matches:\n\n🔥 **Priya Nair** — Teaches React, wants ML. 98% match!\n⚡ **Ananya Singh** — Teaches Python + ML, wants leadership. 95% match!\n✨ **Meera Krishnan** — Teaches Figma, wants React. 92% match!\n\nShall I draft a swap request to any of them?",
-  summary: "**Smart Agriculture Workspace — AI Summary**\n\n📊 Progress: 42% — On track for Jan 15 deadline\n\n✅ Completed: User research (5 farmers), PRD v1\n🔄 In Progress: AWS IoT pipeline, Dashboard UI design\n⚠️ At Risk: ML model (needs more training data by Dec 10)\n\n💡 Suggestion: Assign Ananya to gather more data from Kaggle datasets.",
-  courses: "Here are free courses matching your learning goals:\n\n📚 **Python for Data Science** — Free · 94 lessons · Ananya Singh\n📚 **React Fundamentals** — Free · 32 lessons · Priya Nair\n\nBoth are top-rated. Enroll with one click!",
+const sectionPrompts: Record<AIContextSection, Array<{ label: string; prompt: string }>> = {
+  home: [
+    { label: 'Suggest a learning path', prompt: 'Based on my profile, suggest a practical 4-week learning path.' },
+    { label: 'Profile improvement tips', prompt: 'How can I make my AUREN profile stronger for connections and swaps?' },
+  ],
+  learning: [
+    { label: 'Recommend events & courses', prompt: 'What webinars or courses should I explore next based on my goals?' },
+    { label: 'Explain a concept', prompt: 'Explain event-driven architecture simply with a real-world example.' },
+  ],
+  hosting: [
+    { label: 'Draft webinar description', prompt: 'Write a compelling webinar title, description, learning objectives, and 45-minute agenda.' },
+    { label: 'Create course outline', prompt: 'Design a 4-module course outline with lessons and a capstone project.' },
+  ],
+  skills: [
+    { label: 'Recommend skills to swap', prompt: 'Which complementary skills pair well with my current skills for a swap?' },
+    { label: 'Prep for swap session', prompt: 'Give me a 30-minute teaching structure for my next 1-on-1 skill swap session.' },
+  ],
+  workspace: [
+    { label: 'Suggest project milestones', prompt: 'Break down my current workspace project into clear milestones and tasks.' },
+    { label: 'Summarize workspace', prompt: 'Summarize the current tasks and discussions in this workspace and suggest next priorities.' },
+  ],
 };
 
-const quickActions = [
-  { id: 'match', icon: <Users size={16} />, label: 'Find my matches', desc: 'AI-powered swap partner suggestions' },
-  { id: 'summary', icon: <FileText size={16} />, label: 'Workspace summary', desc: 'Smart Agriculture — 42% complete' },
-  { id: 'ask', icon: <Search size={16} />, label: 'Ask anything', desc: 'Search Hunar with natural language' },
-];
-
 export default function AIAssistant() {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const { section, contextId } = detectSection(pathname);
+
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<AIMode>('home');
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversations, setConversations] = useState<AIConversationDTO[]>([]);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<AIMessageDTO[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [failedPrompt, setFailedPrompt] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const loadConversations = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data } = await apiFetch<{ items: AIConversationDTO[] }>('/api/ai/conversations');
+      setConversations(data.items);
+    } catch {
+      // Ignore silent load errors until opened
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (open && user) {
+      void loadConversations();
+    }
+  }, [open, user, loadConversations]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, loading]);
 
-  const handleQuickAction = async (actionId: string) => {
-    setMode('ask');
-    const userMsg = actionId === 'match' ? 'Find me swap matches' : actionId === 'summary' ? 'Summarise my workspace' : 'Show me free courses';
-    setMessages([{ role: 'user', text: userMsg }]);
-    setLoading(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setMessages(m => [...m, { role: 'ai', text: aiResponses[actionId] ?? aiResponses.default }]);
-    setLoading(false);
+  const openConversation = async (id: string) => {
+    setErrorText(null);
+    setActiveConvId(id);
+    try {
+      const { data } = await apiFetch<{ messages: AIMessageDTO[] }>(`/api/ai/conversations/${id}`);
+      setMessages(data.messages);
+    } catch (err) {
+      setErrorText(errorMessage(err));
+    }
   };
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
-    const userInput = input;
+  const deleteConversation = async (id: string) => {
+    try {
+      await apiDelete(`/api/ai/conversations/${id}`);
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (activeConvId === id) {
+        setActiveConvId(null);
+        setMessages([]);
+      }
+    } catch (err) {
+      setErrorText(errorMessage(err));
+    }
+  };
+
+  const sendPrompt = async (promptText: string) => {
+    const trimmed = promptText.trim();
+    if (!trimmed || !user) return;
+    setErrorText(null);
+    setFailedPrompt(null);
     setInput('');
-    setMode('ask');
-    setMessages(m => [...m, { role: 'user', text: userInput }]);
     setLoading(true);
-    await new Promise(r => setTimeout(r, 1000));
-    const response = userInput.toLowerCase().includes('course')
-      ? aiResponses.courses
-      : userInput.toLowerCase().includes('match') || userInput.toLowerCase().includes('swap')
-        ? aiResponses.match
-        : aiResponses.default;
-    setMessages(m => [...m, { role: 'ai', text: response }]);
-    setLoading(false);
+
+    const optimisticId = `temp-${Date.now()}`;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: optimisticId,
+        conversationId: activeConvId ?? 'new',
+        role: 'user',
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+
+    try {
+      const { data } = await apiPost<{
+        conversation: AIConversationDTO;
+        userMessage: AIMessageDTO;
+        assistantMessage: AIMessageDTO;
+      }>('/api/ai/chat', {
+        conversationId: activeConvId ?? undefined,
+        prompt: trimmed,
+        section,
+        contextId,
+      });
+
+      setActiveConvId(data.conversation.id);
+      setMessages((prev) => [
+        ...prev.filter((m) => m.id !== optimisticId),
+        data.userMessage,
+        data.assistantMessage,
+      ]);
+      await loadConversations();
+    } catch (err) {
+      setErrorText(errorMessage(err));
+      setFailedPrompt(trimmed);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // Clipboard blocked
+    }
   };
 
   return (
     <>
-      {/* Floating button */}
       <button
         className={`${styles.fab} ${open ? styles.fabOpen : ''}`}
-        onClick={() => setOpen(o => !o)}
-        aria-label="Open Hunar AI Assistant"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Open AUREN AI Assistant"
       >
         {open ? <X size={22} /> : <Sparkles size={22} />}
-        {!open && <span className={styles.fabLabel}>Ask Hunar AI</span>}
+        {!open && <span className={styles.fabLabel}>Ask AUREN AI</span>}
       </button>
 
-      {/* Drawer */}
       {open && (
         <div className={`${styles.drawer} animate-slideUp`}>
-          {/* Header */}
           <div className={styles.drawerHeader}>
             <div className={styles.drawerTitle}>
               <Sparkles size={18} style={{ color: 'var(--color-saffron)' }} />
-              <span>Hunar AI</span>
-              <span className="badge badge-saffron">Beta</span>
+              <span>AUREN AI</span>
+              <span className="badge badge-saffron">{section}</span>
             </div>
-            <button className={styles.closeBtn} onClick={() => setOpen(false)}><X size={16} /></button>
-          </div>
-
-          {/* Body */}
-          <div className={styles.drawerBody}>
-            {mode === 'home' ? (
-              <div className={styles.homeMode}>
-                <div className={styles.greeting}>
-                  <div className={styles.aiAvatar}><Sparkles size={20} /></div>
-                  <div className={styles.greetingText}>
-                    <strong>Hi! I&apos;m your Hunar AI.</strong><br />
-                    I can find swap matches, summarise your workspace, and answer questions about Hunar.
-                  </div>
-                </div>
-
-                <div className={styles.quickActions}>
-                  {quickActions.map(a => (
-                    <button key={a.id} className={styles.quickAction} onClick={() => handleQuickAction(a.id)}>
-                      <div className={styles.qaIcon}>{a.icon}</div>
-                      <div>
-                        <div className={styles.qaLabel}>{a.label}</div>
-                        <div className={styles.qaDesc}>{a.desc}</div>
-                      </div>
-                      <ChevronRight size={14} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />
-                    </button>
-                  ))}
-                </div>
-
-                {/* Top matches preview */}
-                <div className={styles.matchPreview}>
-                  <div className={styles.matchPreviewTitle}>Top matches for you</div>
-                  {mockUsers.slice(0, 3).map(u => (
-                    <div key={u.id} className={styles.matchRow}>
-                      <div className="avatar avatar-sm" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: '11px', flexShrink: 0 }}>{u.initials}</div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '13px', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{u.teaches[0]} ↔ {u.wants[0]}</div>
-                      </div>
-                      <span className="badge badge-saffron" style={{ fontSize: '10px', flexShrink: 0 }}>98%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className={styles.chatMode}>
-                <button className={styles.backBtn} onClick={() => { setMode('home'); setMessages([]); }}>
-                  ← Back
+            <div style={{ display: 'flex', gap: 6 }}>
+              {user && (
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  title="New conversation"
+                  onClick={() => { setActiveConvId(null); setMessages([]); setErrorText(null); }}
+                >
+                  <Plus size={15} />
                 </button>
-                <div className={styles.chatMessages}>
-                  {messages.map((m, i) => (
-                    <div key={i} className={`${styles.chatMsg} ${m.role === 'user' ? styles.chatMsgUser : styles.chatMsgAI}`}>
-                      {m.role === 'ai' && (
-                        <div className={styles.aiMsgIcon}><Sparkles size={12} /></div>
-                      )}
-                      <div
-                        className={styles.chatMsgText}
-                        dangerouslySetInnerHTML={{ __html: m.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>') }}
-                      />
+              )}
+              <button type="button" className={styles.closeBtn} onClick={() => setOpen(false)}>
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+
+          {!user ? (
+            <div className={styles.drawerBody} style={{ textAlign: 'center', paddingTop: 32 }}>
+              <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
+                Sign in to use the Gemini-powered AUREN AI Assistant and save conversation history.
+              </p>
+            </div>
+          ) : (
+            <>
+              {conversations.length > 0 && (
+                <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)', display: 'flex', gap: 6, overflowX: 'auto' }}>
+                  {conversations.slice(0, 6).map((conv) => (
+                    <div key={conv.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: activeConvId === conv.id ? 'var(--color-primary-subtle)' : 'var(--color-bg-secondary)', borderRadius: 999, padding: '3px 8px', fontSize: 11, flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        onClick={() => void openConversation(conv.id)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text)', fontWeight: 600, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                      >
+                        <MessageSquare size={10} style={{ marginRight: 4 }} />
+                        {conv.title}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteConversation(conv.id)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex' }}
+                        title="Delete conversation"
+                      >
+                        <Trash2 size={10} />
+                      </button>
                     </div>
                   ))}
-                  {loading && (
-                    <div className={`${styles.chatMsg} ${styles.chatMsgAI}`}>
-                      <div className={styles.aiMsgIcon}><Sparkles size={12} /></div>
-                      <div className={styles.chatMsgText}>
-                        <Loader2 size={16} className="animate-spin" /> Thinking…
-                      </div>
-                    </div>
-                  )}
-                  <div ref={messagesEndRef} />
                 </div>
+              )}
+
+              <div className={styles.drawerBody}>
+                {messages.length === 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                      Context-aware Gemini assistant for <strong>{section}</strong>. Choose a prompt or ask anything:
+                    </p>
+                    {sectionPrompts[section].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+                        onClick={() => void sendPrompt(item.prompt)}
+                      >
+                        <Sparkles size={13} /> {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={msg.role === 'user' ? styles.msgUser : styles.msgAi}
+                      >
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>
+                        {msg.role === 'assistant' && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: 10, color: 'var(--color-text-muted)' }}>
+                            <span>{msg.model ?? 'Gemini'}</span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(msg.id, msg.content)}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            >
+                              {copiedId === msg.id ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {loading && (
+                      <div className={styles.msgAi} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Loader2 size={14} className="animate-spin" /> Thinking…
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+                )}
+
+                {errorText && (
+                  <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--color-red-subtle)', color: 'var(--color-red)', fontSize: 12 }}>
+                    <div>{errorText}</div>
+                    {failedPrompt && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ marginTop: 6 }}
+                        onClick={() => void sendPrompt(failedPrompt)}
+                      >
+                        <RotateCcw size={12} /> Retry
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Input */}
-          <div className={styles.drawerInput}>
-            <input
-              type="text"
-              placeholder="Ask Hunar AI anything…"
-              className={styles.aiInput}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSend()}
-            />
-            <button className={styles.sendBtn} onClick={handleSend} disabled={!input.trim()}>
-              <Send size={16} />
-            </button>
-          </div>
-
-          <div className={styles.disclaimer}>
-            AI responses are mock data for demo purposes only
-          </div>
+              <form
+                className={styles.drawerFooter}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendPrompt(input);
+                }}
+              >
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder={`Ask AUREN AI (${section})…`}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  disabled={loading}
+                />
+                <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !input.trim()}>
+                  <Send size={14} />
+                </button>
+              </form>
+            </>
+          )}
         </div>
       )}
     </>

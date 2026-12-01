@@ -33,9 +33,9 @@ export default function CoursesPage() {
               <h1 className={styles.pageTitle}>Hunar Learn</h1>
               <p className={styles.pageSubtitle}>Structured courses taught by verified experts. Free and paid.</p>
             </div>
-            <button className="btn btn-primary">
+            <Link href="/learn/host?mode=course" className="btn btn-primary">
               <PlusCircle size={16} /> Create a course
-            </button>
+            </Link>
           </div>
           <div className="tabs" style={{ marginTop: 20 }}>
             {[

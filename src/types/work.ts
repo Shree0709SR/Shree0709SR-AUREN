@@ -40,6 +40,12 @@ export const NOTIFICATION_TYPES = [
   'new_member', 'task_assigned', 'task_updated', 'task_completed',
   'task_due', 'project_created', 'project_updated', 'announcement',
   'mention', 'comment', 'poll', 'member_role_changed',
+  'new_follower', 'connection_request', 'connection_accepted',
+  'swap_request', 'swap_accepted', 'swap_rejected', 'swap_session_scheduled',
+  'swap_session_reminder', 'event_registration', 'event_registration_approved',
+  'event_registration_rejected', 'event_registration_waitlisted',
+  'event_published', 'course_enrolled', 'course_updated',
+  'post_like', 'post_comment',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

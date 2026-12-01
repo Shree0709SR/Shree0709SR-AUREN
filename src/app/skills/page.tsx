@@ -1,265 +1,437 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Search, Filter, Zap, MessageSquare, UserPlus, MapPin, Clock, ChevronDown } from 'lucide-react';
+import { Check, Search, Sparkles, UserCheck, UserPlus, X, Zap } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
-import { mockUsers, skillCategories } from '@/lib/mockData';
+import Modal from '@/components/ui/Modal';
+import Notice, { type NoticeState } from '@/components/ui/Notice';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
-import styles from './page.module.css';
 
-const levelOptions = ['All levels', 'Beginner', 'Intermediate', 'Expert'];
-const methodOptions = ['Any method', 'Video call', 'Chat', 'In person'];
-const exchangeOptions = ['Any type', 'Free', 'Paid', 'Swap'];
+interface DiscoverPerson {
+  userId: string;
+  name: string;
+  headline: string;
+  currentRole: string;
+  city: string;
+  skillsOffered: Array<{ name: string; proficiency: string }>;
+  skillsWanted: string[];
+  preferredMethod: string;
+  completionScore: number;
+  isExchangeReady: boolean;
+  isFollowing: boolean;
+  connectionStatus: string;
+}
+
+interface DiscoverPayload {
+  mySummary: {
+    completionScore: number;
+    isExchangeReady: boolean;
+    activeSwapCount: number;
+    maxActiveSwaps: number;
+    incomingRequests: Array<{
+      id: string;
+      sender: { id: string; name: string; headline?: string };
+      teachSkill: string;
+      learnSkill: string;
+      proposedAvailability: string;
+      status: string;
+      swapId?: string;
+    }>;
+    sentRequests: Array<{
+      id: string;
+      receiver: { id: string; name: string; headline?: string };
+      teachSkill: string;
+      learnSkill: string;
+      status: string;
+      swapId?: string;
+    }>;
+    activeSwaps: Array<{
+      id: string;
+      partner: { id: string; name: string };
+      myTeachSkill: string;
+      myLearnSkill: string;
+    }>;
+    completedSwaps: Array<{ id: string; partner: { name: string }; myTeachSkill: string; myLearnSkill: string }>;
+  } | null;
+  people: DiscoverPerson[];
+  recommendations: Array<{ person: DiscoverPerson; reason: string }>;
+}
 
 export default function SkillsPage() {
-  const [search, setSearch] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const [selectedSkill, setSelectedSkill] = useState('');
-  const [level, setLevel] = useState('All levels');
-  const [method, setMethod] = useState('Any method');
-  const [exchange, setExchange] = useState('Any type');
-  const [activeSection, setActiveSection] = useState<'discover' | 'swaps' | 'sessions'>('discover');
+  const { user } = useAuth();
+  const [q, setQ] = useState('');
+  const [skillFilter, setSkillFilter] = useState('');
+  const [data, setData] = useState<DiscoverPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
 
-  const filtered = mockUsers.filter(u => {
-    if (search && !u.name.toLowerCase().includes(search.toLowerCase()) &&
-        !u.teaches.some(s => s.toLowerCase().includes(search.toLowerCase()))) return false;
-    if (selectedSkill && !u.teaches.includes(selectedSkill) && !u.wants.includes(selectedSkill)) return false;
-    return true;
+  // Profile completion modal
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    displayName: '',
+    headline: '',
+    about: '',
+    currentRole: '',
+    education: '',
+    city: '',
+    skillsOfferedText: '',
+    skillsWantedText: '',
+    languagesText: 'English',
+    availabilityDay: 'Sat' as 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun',
+    availabilityStart: '18:00',
+    availabilityEnd: '20:00',
+    preferredMethod: 'video' as 'video' | 'chat' | 'hybrid',
   });
+
+  // Exchange request modal
+  const [exchangeTarget, setExchangeTarget] = useState<DiscoverPerson | null>(null);
+  const [reqForm, setReqForm] = useState({
+    teachSkill: '',
+    learnSkill: '',
+    format: 'video' as 'video' | 'chat' | 'hybrid',
+    proposedAvailability: 'Saturday 6:00 PM IST',
+    message: '',
+  });
+
+  const loadDiscover = useCallback(async () => {
+    setLoading(true);
+    try {
+      const sp = new URLSearchParams();
+      if (q.trim()) sp.set('q', q.trim());
+      if (skillFilter.trim()) sp.set('skill', skillFilter.trim());
+      const res = await apiFetch<DiscoverPayload>(`/api/skills/discover?${sp.toString()}`);
+      setData(res.data);
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    } finally {
+      setLoading(false);
+    }
+  }, [q, skillFilter]);
+
+  useEffect(() => {
+    void loadDiscover();
+  }, [loadDiscover]);
+
+  const openProfileEditor = async () => {
+    try {
+      const res = await apiFetch<{ profile: Record<string, unknown> }>('/api/skills/profile');
+      const p = res.data.profile;
+      const offered = Array.isArray(p.skillsOffered)
+        ? (p.skillsOffered as Array<{ name: string }>).map((s) => s.name).join(', ')
+        : '';
+      const wanted = Array.isArray(p.skillsWanted) ? (p.skillsWanted as string[]).join(', ') : '';
+      const langs = Array.isArray(p.languages) ? (p.languages as string[]).join(', ') : 'English';
+      setProfileForm((f) => ({
+        ...f,
+        displayName: String(p.displayName ?? user?.name ?? ''),
+        headline: String(p.headline ?? ''),
+        about: String(p.about ?? ''),
+        currentRole: String(p.currentRole ?? ''),
+        education: String(p.education ?? ''),
+        city: String(p.city ?? ''),
+        skillsOfferedText: offered,
+        skillsWantedText: wanted,
+        languagesText: langs,
+      }));
+    } catch {
+      // use defaults
+    }
+    setShowProfileModal(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const skillsOffered = profileForm.skillsOfferedText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((name) => ({ name, proficiency: 'intermediate' as const }));
+      const skillsWanted = profileForm.skillsWantedText.split(',').map((s) => s.trim()).filter(Boolean);
+      const languages = profileForm.languagesText.split(',').map((s) => s.trim()).filter(Boolean);
+
+      await fetch('/api/skills/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          displayName: profileForm.displayName,
+          headline: profileForm.headline,
+          about: profileForm.about,
+          currentRole: profileForm.currentRole,
+          education: profileForm.education,
+          city: profileForm.city,
+          skillsOffered,
+          skillsWanted,
+          languages,
+          availability: [{ day: profileForm.availabilityDay, startTime: profileForm.availabilityStart, endTime: profileForm.availabilityEnd }],
+          preferredMethod: profileForm.preferredMethod,
+        }),
+      });
+      setShowProfileModal(false);
+      setNotice({ type: 'success', message: 'Skills profile updated.' });
+      await loadDiscover();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const handleFollow = async (targetUserId: string) => {
+    try {
+      await apiPost('/api/social/follow', { targetUserId });
+      await loadDiscover();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const handleConnect = async (targetUserId: string) => {
+    try {
+      await apiPost('/api/social/connect', { targetUserId, action: 'send' });
+      setNotice({ type: 'success', message: 'Connection request sent.' });
+      await loadDiscover();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const handleSendSwapRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exchangeTarget) return;
+    try {
+      await apiPost('/api/skills/requests', {
+        receiverId: exchangeTarget.userId,
+        ...reqForm,
+      });
+      setExchangeTarget(null);
+      setNotice({ type: 'success', message: `Skill-exchange request sent to ${exchangeTarget.name}.` });
+      await loadDiscover();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const handleRespondRequest = async (requestId: string, action: 'accept' | 'reject' | 'cancel') => {
+    try {
+      await apiPost(`/api/skills/requests/${requestId}/respond`, { action });
+      setNotice({ type: 'success', message: `Request ${action}ed.` });
+      await loadDiscover();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const my = data?.mySummary;
 
   return (
     <AppShell>
-      <div className={styles.page}>
-        {/* Page header */}
-        <div className={styles.pageHeader}>
-          <div className={styles.pageHeaderInner}>
-            <div>
-              <h1 className={styles.pageTitle}>Skills</h1>
-              <p className={styles.pageSubtitle}>Find people to swap with, connect, and grow together</p>
-            </div>
-            <Link href={ROUTES.skillSwaps} className="btn btn-primary">
-              <Zap size={16} /> My Swaps
-            </Link>
+      <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: '24px var(--space-6)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+          <div>
+            <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800 }}>Skills & Connections</h1>
+            <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
+              Build professional connections, complete your profile, and manage up to 5 active skill swaps.
+            </p>
           </div>
-
-          {/* Section tabs */}
-          <div className="tabs" style={{ marginTop: 20 }}>
-            {[
-              { id: 'discover', label: 'Discover People' },
-              { id: 'swaps', label: 'Swap Hub' },
-              { id: 'sessions', label: 'My Sessions' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                className={`tab-item ${activeSection === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveSection(tab.id as typeof activeSection)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {user && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void openProfileEditor()}>
+              Edit Skills Profile ({my?.completionScore ?? 0}%)
+            </button>
+          )}
         </div>
 
-        <div className={styles.inner}>
-          {activeSection === 'discover' && (
-            <>
-              {/* Search and filter bar */}
-              <div className={styles.searchBar}>
-                <div className={styles.searchWrap}>
-                  <Search size={16} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />
-                  <input
-                    type="search"
-                    placeholder="Search by name, skill or city…"
-                    className={styles.searchInput}
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                  />
-                </div>
-                <button
-                  className={`btn btn-outline ${showFilters ? 'btn-primary' : ''}`}
-                  onClick={() => setShowFilters(s => !s)}
-                >
-                  <Filter size={15} /> Filters {showFilters ? '▲' : '▼'}
-                </button>
-              </div>
+        <Notice notice={notice} onDismiss={() => setNotice(null)} />
 
-              {/* Filters */}
-              {showFilters && (
-                <div className={`${styles.filters} card animate-fadeInDown`}>
-                  <div className={styles.filterGroup}>
-                    <label className={styles.filterLabel}>Skill</label>
-                    <div className={styles.filterChips}>
-                      {skillCategories.flatMap(c => c.skills).slice(0, 15).map(s => (
-                        <button
-                          key={s}
-                          className={`chip chip-selectable ${selectedSkill === s ? 'selected' : ''}`}
-                          onClick={() => setSelectedSkill(selectedSkill === s ? '' : s)}
-                        >
-                          {s}
-                        </button>
+        <div style={{ display: 'grid', gridTemplateColumns: '280px minmax(0, 1fr) 290px', gap: 20, alignItems: 'start' }}>
+          {/* LEFT AREA */}
+          <aside className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <h2 style={{ fontSize: 15, fontWeight: 800 }}>My Skills & Swaps</h2>
+            {!user ? (
+              <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Sign in to manage your swaps and requests.</p>
+            ) : (
+              <>
+                <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)', fontSize: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Active Swaps</span>
+                    <strong>{my?.activeSwapCount ?? 0}/{my?.maxActiveSwaps ?? 5}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Profile Completion</span>
+                    <strong>{my?.completionScore ?? 0}%</strong>
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Active Swaps ({my?.activeSwaps.length ?? 0})
+                  </div>
+                  {(my?.activeSwaps ?? []).map((sw) => (
+                    <Link key={sw.id} href={`/skills/swaps/${sw.id}`} style={{ display: 'block', padding: '8px 10px', borderRadius: 8, background: 'var(--color-primary-subtle)', marginBottom: 6, textDecoration: 'none', color: 'var(--color-text)', fontSize: 12 }}>
+                      <strong>{sw.partner.name}</strong>
+                      <div style={{ color: 'var(--color-text-secondary)' }}>{sw.myTeachSkill} ↔ {sw.myLearnSkill}</div>
+                    </Link>
+                  ))}
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Incoming Requests ({my?.incomingRequests.filter((r) => r.status === 'pending').length ?? 0})
+                  </div>
+                  {(my?.incomingRequests ?? []).filter((r) => r.status === 'pending').map((r) => (
+                    <div key={r.id} style={{ padding: 10, borderRadius: 8, background: 'var(--color-bg-secondary)', marginBottom: 6, fontSize: 12 }}>
+                      <strong>{r.sender.name}</strong>
+                      <div>{r.teachSkill} ↔ {r.learnSkill}</div>
+                      <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                        <button type="button" className="btn btn-teal btn-sm" onClick={() => void handleRespondRequest(r.id, 'accept')}><Check size={12} /> Accept</button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => void handleRespondRequest(r.id, 'reject')}><X size={12} /></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Sent Requests ({my?.sentRequests.filter((r) => r.status === 'pending').length ?? 0})
+                  </div>
+                  {(my?.sentRequests ?? []).filter((r) => r.status === 'pending').map((r) => (
+                    <div key={r.id} style={{ padding: 8, borderRadius: 8, background: 'var(--color-bg-secondary)', marginBottom: 6, fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>{r.receiver.name}</span>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleRespondRequest(r.id, 'cancel')}>Cancel</button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </aside>
+
+          {/* CENTER — PEOPLE DISCOVERY */}
+          <main style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1.5px solid var(--color-border)', borderRadius: 999, flex: 1 }}>
+                <Search size={14} style={{ color: 'var(--color-text-muted)' }} />
+                <input type="search" placeholder="Search people, roles, or cities…" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: 13 }} />
+              </div>
+              <input type="text" className="form-input" placeholder="Filter by skill…" value={skillFilter} onChange={(e) => setSkillFilter(e.target.value)} style={{ width: 180 }} />
+            </div>
+
+            {loading ? (
+              <div className="card" style={{ padding: 40, textAlign: 'center' }}>Loading professionals…</div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+                {(data?.people ?? []).map((p) => (
+                  <div key={p.userId} className="card card-hoverable" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong style={{ fontSize: 15 }}>{p.name}</strong>
+                        {p.isExchangeReady && <span className="badge badge-teal">Exchange Ready</span>}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{p.headline}</div>
+                      {p.city && <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>{p.city}</div>}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                      {p.skillsOffered.slice(0, 3).map((s) => (
+                        <span key={s.name} className="chip" style={{ fontSize: 11 }}>{s.name}</span>
                       ))}
                     </div>
-                  </div>
-                  <div className={styles.filterRow}>
-                    {[
-                      { label: 'Level', options: levelOptions, value: level, set: setLevel },
-                      { label: 'Method', options: methodOptions, value: method, set: setMethod },
-                      { label: 'Exchange type', options: exchangeOptions, value: exchange, set: setExchange },
-                    ].map(f => (
-                      <div key={f.label} className={styles.filterSelect}>
-                        <label className={styles.filterLabel}>{f.label}</label>
-                        <div className={styles.selectWrap}>
-                          <select
-                            className="form-input"
-                            value={f.value}
-                            onChange={e => f.set(e.target.value)}
+
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
+                      <Link href={ROUTES.profile(p.userId)} className="btn btn-outline btn-sm">Profile</Link>
+                      {user && (
+                        <>
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleFollow(p.userId)}>
+                            {p.isFollowing ? 'Following' : 'Follow'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            disabled={p.connectionStatus !== 'none'}
+                            onClick={() => void handleConnect(p.userId)}
                           >
-                            {f.options.map(o => <option key={o}>{o}</option>)}
-                          </select>
-                          <ChevronDown size={14} className={styles.selectArrow} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Results header */}
-              <div className={styles.resultsHeader}>
-                <span style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>
-                  {filtered.length} {filtered.length === 1 ? 'person' : 'people'} found
-                </span>
-              </div>
-
-              {/* User cards grid */}
-              <div className={styles.usersGrid}>
-                {filtered.map(u => (
-                  <div key={u.id} className={`${styles.userCard} card card-hoverable`}>
-                    <div className={styles.userCardTop}>
-                      <div style={{ position: 'relative' }}>
-                        <div className="avatar avatar-xl" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 800, fontSize: '24px' }}>
-                          {u.initials}
-                        </div>
-                        {u.online && <div className={styles.onlineDot} />}
-                      </div>
-                      {u.isVerified && (
-                        <span className="badge badge-teal" style={{ position: 'absolute', top: 12, right: 12 }}>✓ Verified</span>
+                            {p.connectionStatus === 'connected' ? <><UserCheck size={12} /> Connected</> : p.connectionStatus === 'pending_sent' ? 'Pending' : <><UserPlus size={12} /> Connect</>}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => {
+                              setExchangeTarget(p);
+                              setReqForm((f) => ({ ...f, learnSkill: p.skillsOffered[0]?.name ?? '' }));
+                            }}
+                          >
+                            <Zap size={12} /> Request Exchange
+                          </button>
+                        </>
                       )}
                     </div>
-
-                    <div className={styles.userCardBody}>
-                      <div className={styles.userName}>{u.name}</div>
-                      <div className={styles.userHeadline}>{u.headline}</div>
-                      <div className={styles.userLocation}>
-                        <MapPin size={12} /> {u.city}
-                      </div>
-
-                      {u.matchReason && (
-                        <div className={styles.matchReason}>
-                          <Zap size={12} style={{ color: 'var(--color-saffron)', flexShrink: 0 }} />
-                          {u.matchReason}
-                        </div>
-                      )}
-
-                      <div className={styles.skillsSection}>
-                        <div className={styles.skillsSectionTitle}>Teaches</div>
-                        <div className={styles.skillsList}>
-                          {u.teaches.slice(0, 3).map(s => (
-                            <span key={s} className="chip">{s}</span>
-                          ))}
-                        </div>
-                      </div>
-                      <div className={styles.skillsSection}>
-                        <div className={styles.skillsSectionTitle}>Wants to learn</div>
-                        <div className={styles.skillsList}>
-                          {u.wants.slice(0, 2).map(s => (
-                            <span key={s} className="chip" style={{ borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}>{s}</span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className={styles.userStats}>
-                        <span>⭐ {u.rating} ({u.reviews})</span>
-                        <span>·</span>
-                        <span>{u.swapsDone} swaps</span>
-                        <span>·</span>
-                        <span>{u.level}</span>
-                      </div>
-                    </div>
-
-                    <div className={styles.userCardActions}>
-                      <Link href={ROUTES.skillSwaps} className="btn btn-primary btn-sm" style={{ flex: 1 }}>
-                        <Zap size={14} /> Request Swap
-                      </Link>
-                      <Link href={ROUTES.messages} className="btn btn-outline btn-sm">
-                        <MessageSquare size={14} />
-                      </Link>
-                      <button className="btn btn-outline btn-sm">
-                        <UserPlus size={14} />
-                      </button>
-                    </div>
                   </div>
                 ))}
               </div>
-            </>
-          )}
+            )}
+          </main>
 
-          {activeSection === 'swaps' && (
-            <div className={styles.swapHub}>
-              {/* Swap hub tabs */}
-              <div className="tabs" style={{ marginBottom: 24 }}>
-                {['Suggested', 'Requests Received', 'Requests Sent', 'Upcoming', 'Completed'].map(t => (
-                  <button key={t} className="tab-item">{t}</button>
-                ))}
+          {/* RIGHT AREA — AI RECOMMENDATIONS */}
+          <aside className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <h3 style={{ fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={15} style={{ color: 'var(--color-saffron)' }} /> Recommended Matches
+            </h3>
+            {(data?.recommendations ?? []).map(({ person, reason }) => (
+              <div key={person.userId} style={{ padding: 10, borderRadius: 8, background: 'var(--color-bg-secondary)', fontSize: 12 }}>
+                <strong>{person.name}</strong>
+                <div style={{ color: 'var(--color-text-muted)', marginTop: 2 }}>{person.headline}</div>
+                <div style={{ color: 'var(--color-primary)', marginTop: 4 }}>{reason}</div>
               </div>
-
-              <div className={styles.swapCards}>
-                {mockUsers.slice(0, 4).map(u => (
-                  <div key={u.id} className={`${styles.swapCard} card`}>
-                    <div className={styles.swapCardTop}>
-                      <div className="avatar avatar-lg" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: '18px' }}>
-                        {u.initials}
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '14px' }}>{u.name}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{u.city}</div>
-                        <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
-                          <span className="badge badge-primary">{u.teaches[0]}</span>
-                          <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', display: 'flex', alignItems: 'center' }}>↔</span>
-                          <span className="badge badge-saffron">{u.wants[0]}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className={styles.matchReasonBig}>
-                      <Zap size={13} style={{ color: 'var(--color-saffron)' }} />
-                      {u.matchReason}
-                    </div>
-                    <div className={styles.swapCardActions}>
-                      <Link href={ROUTES.skillSwaps} className="btn btn-primary btn-sm" style={{ flex: 1 }}>Send Swap Request</Link>
-                      <Link href={ROUTES.messages} className="btn btn-outline btn-sm">Message</Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeSection === 'sessions' && (
-            <div className={styles.sessions}>
-              <div className={styles.emptyState}>
-                <div className={styles.emptyRangoli}>⬡ ⬡ ⬡</div>
-                <Clock size={40} style={{ color: 'var(--color-text-muted)', margin: '0 auto 12px' }} />
-                <h3>No sessions yet</h3>
-                <p>Send your first swap request and book a video session!</p>
-                <button className="btn btn-primary" onClick={() => setActiveSection('discover')}>
-                  Find someone to swap with
-                </button>
-              </div>
-            </div>
-          )}
+            ))}
+          </aside>
         </div>
       </div>
+
+      {/* Edit Skills Profile Modal */}
+      <Modal open={showProfileModal} title="Complete Your Skills Profile" wide onClose={() => setShowProfileModal(false)}>
+        <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <input type="text" required className="form-input" placeholder="Full display name *" value={profileForm.displayName} onChange={(e) => setProfileForm((f) => ({ ...f, displayName: e.target.value }))} />
+            <input type="text" required className="form-input" placeholder="Current role *" value={profileForm.currentRole} onChange={(e) => setProfileForm((f) => ({ ...f, currentRole: e.target.value }))} />
+          </div>
+          <input type="text" required className="form-input" placeholder="Professional headline *" value={profileForm.headline} onChange={(e) => setProfileForm((f) => ({ ...f, headline: e.target.value }))} />
+          <textarea rows={3} required className="form-input" placeholder="About section *" value={profileForm.about} onChange={(e) => setProfileForm((f) => ({ ...f, about: e.target.value }))} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <input type="text" required className="form-input" placeholder="Skills offered (comma-separated) *" value={profileForm.skillsOfferedText} onChange={(e) => setProfileForm((f) => ({ ...f, skillsOfferedText: e.target.value }))} />
+            <input type="text" required className="form-input" placeholder="Skills wanted (comma-separated) *" value={profileForm.skillsWantedText} onChange={(e) => setProfileForm((f) => ({ ...f, skillsWantedText: e.target.value }))} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+            <input type="text" required className="form-input" placeholder="Languages *" value={profileForm.languagesText} onChange={(e) => setProfileForm((f) => ({ ...f, languagesText: e.target.value }))} />
+            <select className="form-input" value={profileForm.availabilityDay} onChange={(e) => setProfileForm((f) => ({ ...f, availabilityDay: e.target.value as typeof profileForm.availabilityDay }))}>
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <select className="form-input" value={profileForm.preferredMethod} onChange={(e) => setProfileForm((f) => ({ ...f, preferredMethod: e.target.value as typeof profileForm.preferredMethod }))}>
+              <option value="video">Video</option>
+              <option value="chat">Chat</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowProfileModal(false)}>Cancel</button>
+            <button type="submit" className="btn btn-primary btn-sm">Save Profile</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Send Skill-Exchange Request Modal */}
+      <Modal open={Boolean(exchangeTarget)} title={`Request Skill Exchange with ${exchangeTarget?.name ?? ''}`} onClose={() => setExchangeTarget(null)}>
+        <form onSubmit={handleSendSwapRequest} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <input type="text" required className="form-input" placeholder="Skill you can teach *" value={reqForm.teachSkill} onChange={(e) => setReqForm((f) => ({ ...f, teachSkill: e.target.value }))} />
+          <input type="text" required className="form-input" placeholder="Skill you want to learn *" value={reqForm.learnSkill} onChange={(e) => setReqForm((f) => ({ ...f, learnSkill: e.target.value }))} />
+          <input type="text" required className="form-input" placeholder="Proposed availability *" value={reqForm.proposedAvailability} onChange={(e) => setReqForm((f) => ({ ...f, proposedAvailability: e.target.value }))} />
+          <textarea rows={2} className="form-input" placeholder="Message (optional)" value={reqForm.message} onChange={(e) => setReqForm((f) => ({ ...f, message: e.target.value }))} />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setExchangeTarget(null)}>Cancel</button>
+            <button type="submit" className="btn btn-primary btn-sm">Send Exchange Request</button>
+          </div>
+        </form>
+      </Modal>
     </AppShell>
   );
 }

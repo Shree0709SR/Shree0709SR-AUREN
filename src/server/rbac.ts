@@ -31,7 +31,7 @@ export function rolePermissions(role: WorkspaceRole): WorkspacePermissions {
     canManageWorkspace: isAdmin,
     canDeleteWorkspace: isOwner,
     canManageMembers: isAdmin,
-    canInvite: isAdmin,
+    canInvite: isManager,
     canManageProjects: isManager,
     canPostAnnouncements: isManager,
     canManageRequests: isAdmin,

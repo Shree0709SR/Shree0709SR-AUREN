@@ -1,652 +1,343 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Image, Video, FileText, BarChart2, Zap,
-  Heart, MessageCircle, Share2, Bookmark, MoreHorizontal,
-  Play, Calendar, Users, TrendingUp, Award, Briefcase,
-  Bell, BookOpen, CheckCircle, Globe,
-  PlusCircle, Sparkles
+  Bell, Bookmark, BookOpen, Briefcase, Flag, Heart, Image as ImageIcon,
+  MessageCircle, Send, Share2, UserCheck, UserPlus, Zap,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockPosts, mockWebinars, mockCourses, mockUsers } from '@/lib/mockData';
+import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
+import { relativeTime } from '@/lib/format';
 import { ROUTES } from '@/lib/utils';
-import styles from './page.module.css';
+import type { PostDTO } from '@/types/platform';
 
-const feedTabs = ['For you', 'Following', 'Live', 'Upcoming', 'Free', 'Paid', 'Courses', 'Jobs', 'Companies', 'Popular'];
-
-const pollData = [
-  { option: 'React', votes: 142, pct: 48 },
-  { option: 'Vue.js', votes: 68, pct: 23 },
-  { option: 'Angular', votes: 55, pct: 18 },
-  { option: 'Svelte', votes: 33, pct: 11 },
-];
-
-const sampleComments = [
-  { author: mockUsers[1], text: 'This is incredibly helpful! Been looking for a good explanation of useCallback.', time: '2h ago', likes: 12 },
-  { author: mockUsers[2], text: 'Would love to do a swap session on this. Can you teach React hooks? I teach Figma!', time: '3h ago', likes: 8 },
-  { author: mockUsers[3], text: 'Bookmarked! This is exactly what I needed for my project.', time: '5h ago', likes: 5 },
-];
-
-function RichPostComposer() {
-  const { user } = useAuth();
-  const [expanded, setExpanded] = useState(false);
-  const [postText, setPostText] = useState('');
-  const [activeMode, setActiveMode] = useState<string | null>(null);
-  const [pollOptions, setPollOptions] = useState(['', '']);
-
-  const modes = [
-    { id: 'photo', Icon: Image, label: 'Photo', color: 'var(--color-teal)' },
-    { id: 'video', Icon: Video, label: 'Video', color: 'var(--color-primary)' },
-    { id: 'doc', Icon: FileText, label: 'Article', color: 'var(--color-saffron-dark)' },
-    { id: 'poll', Icon: BarChart2, label: 'Poll', color: 'var(--color-saffron)' },
-    { id: 'skill', Icon: Zap, label: 'Skill offer', color: 'var(--color-saffron)' },
-    { id: 'event', Icon: Calendar, label: 'Event', color: 'var(--color-red)' },
-  ];
-
-  const handlePost = () => {
-    if (!postText.trim() && activeMode !== 'poll') return;
-    setExpanded(false);
-    setPostText('');
-    setActiveMode(null);
-    setPollOptions(['', '']);
-  };
-
-  return (
-    <div className={`${styles.composer} card`}>
-      <div className={styles.composerTop}>
-        <div className="avatar avatar-md" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, flexShrink: 0 }}>
-          {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) ?? 'U'}
-        </div>
-        <button className={styles.composerInput} onClick={() => setExpanded(true)}>
-          Share an update, ask a question, or offer a skill swap…
-        </button>
-      </div>
-
-      {expanded && (
-        <div className={styles.composerExpanded}>
-          <textarea
-            autoFocus
-            className={styles.composerTextarea}
-            placeholder={activeMode === 'skill' ? 'Describe the skill you can teach and what you want to learn in return…' : activeMode === 'poll' ? 'Ask a question…' : activeMode === 'event' ? 'Describe your event…' : "What's on your mind? Share knowledge, ask a question, or offer a swap…"}
-            value={postText}
-            onChange={e => setPostText(e.target.value)}
-            rows={4}
-          />
-
-          {/* Poll builder */}
-          {activeMode === 'poll' && (
-            <div className={styles.pollBuilder}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Poll options</div>
-              {pollOptions.map((opt, i) => (
-                <div key={i} className={styles.pollOptionRow}>
-                  <span className={styles.pollOptionLetter}>{String.fromCharCode(65 + i)}</span>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder={`Option ${i + 1}`}
-                    value={opt}
-                    onChange={e => setPollOptions(p => p.map((o, idx) => idx === i ? e.target.value : o))}
-                    style={{ flex: 1, padding: '8px 12px', fontSize: '13px' }}
-                  />
-                </div>
-              ))}
-              {pollOptions.length < 4 && (
-                <button className="btn btn-ghost btn-sm" onClick={() => setPollOptions(p => [...p, ''])}>
-                  <PlusCircle size={14} /> Add option
-                </button>
-              )}
-              <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
-                <select className="form-input" style={{ width: 'auto', padding: '6px 12px', fontSize: '13px' }}>
-                  <option>1 day</option><option>3 days</option><option>1 week</option><option>2 weeks</option>
-                </select>
-                <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>poll duration</span>
-              </div>
-            </div>
-          )}
-
-          {/* Skill offer */}
-          {activeMode === 'skill' && (
-            <div className={styles.skillOfferBuilder}>
-              <div className={styles.skillOfferRow}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label className="form-label" style={{ fontSize: '12px' }}>I can teach</label>
-                  <input type="text" className="form-input" placeholder="e.g. React, Figma, Python" style={{ padding: '8px 12px', fontSize: '13px' }} />
-                </div>
-                <Zap size={18} style={{ color: 'var(--color-saffron)', flexShrink: 0, marginTop: 24 }} />
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label className="form-label" style={{ fontSize: '12px' }}>I want to learn</label>
-                  <input type="text" className="form-input" placeholder="e.g. ML, AWS, Design" style={{ padding: '8px 12px', fontSize: '13px' }} />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Mode picker */}
-          <div className={styles.composerModes}>
-            {modes.map(({ id, Icon, label, color }) => (
-              <button
-                key={id}
-                className={`${styles.composerModeBtn} ${activeMode === id ? styles.composerModeBtnActive : ''}`}
-                onClick={() => setActiveMode(m => m === id ? null : id)}
-                title={label}
-                style={activeMode === id ? { borderColor: color, color: color, background: color + '15' } : {}}
-              >
-                <Icon size={15} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className={styles.composerFooter}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Globe size={14} style={{ color: 'var(--color-text-muted)' }} />
-              <select style={{ border: 'none', background: 'transparent', fontSize: '13px', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', cursor: 'pointer', outline: 'none' }}>
-                <option>Everyone</option>
-                <option>Followers only</option>
-                <option>Connections only</option>
-              </select>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-ghost btn-sm" onClick={() => { setExpanded(false); setActiveMode(null); }}>Cancel</button>
-              <button className="btn btn-primary btn-sm" onClick={handlePost} disabled={!postText.trim() && activeMode !== 'poll'}>Post</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {!expanded && (
-        <div className={styles.composerQuickActions}>
-          {[
-            { Icon: Image, label: 'Photo', id: 'photo' },
-            { Icon: Video, label: 'Video', id: 'video' },
-            { Icon: Zap, label: 'Skill offer', id: 'skill' },
-            { Icon: BarChart2, label: 'Poll', id: 'poll' },
-          ].map(({ Icon, label, id }) => (
-            <button key={id} className={styles.composerQuickBtn} onClick={() => { setExpanded(true); setActiveMode(id); }}>
-              <Icon size={16} /> {label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LiveStrip() {
-  const live = mockWebinars.filter(w => w.isLive);
-  if (!live.length) return null;
-  return (
-    <div className={styles.strip}>
-      <div className={styles.stripHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="badge badge-live">🔴 LIVE NOW</span>
-          <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Happening right now</span>
-        </div>
-        <Link href={ROUTES.talks} className={styles.stripViewAll}>View all</Link>
-      </div>
-      <div className={styles.stripScroll}>
-        {live.map(w => (
-          <div key={w.id} className={`${styles.liveCard} card`}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-              <span className="badge badge-live">LIVE</span>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{w.viewerCount} 👁</span>
-            </div>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text)', marginBottom: 6, lineHeight: 1.3 }}>{w.title}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 10 }}>by {w.host.name}</div>
-            <Link href={ROUTES.talks} className="btn btn-primary btn-sm btn-full">Join Free →</Link>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function OngoingStrip() {
-  const enrolled = mockCourses.filter(c => c.isEnrolled);
-  if (!enrolled.length) return null;
-  return (
-    <div className={styles.strip}>
-      <div className={styles.stripHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BookOpen size={16} style={{ color: 'var(--color-teal)' }} />
-          <span style={{ fontSize: '14px', fontWeight: 700 }}>Continue learning</span>
-        </div>
-        <Link href={ROUTES.courses} className={styles.stripViewAll}>All courses</Link>
-      </div>
-      <div className={styles.stripScroll}>
-        {enrolled.map(c => (
-          <div key={c.id} className={`${styles.ongoingCard} card`}>
-            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: 4 }}>{c.instructor.name}</div>
-            <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: 8, lineHeight: 1.3 }}>{c.title}</div>
-            <div className="progress-bar" style={{ marginBottom: 6 }}>
-              <div className="progress-fill progress-teal" style={{ width: `${c.progress}%` }} />
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 10 }}>{c.progress}% complete</div>
-            <Link href={ROUTES.courses} className="btn btn-teal btn-sm btn-full">Continue →</Link>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function UpcomingStrip() {
-  const upcoming = mockWebinars.filter(w => !w.isLive).slice(0, 4);
-  return (
-    <div className={styles.strip}>
-      <div className={styles.stripHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Calendar size={16} style={{ color: 'var(--color-saffron)' }} />
-          <span style={{ fontSize: '14px', fontWeight: 700 }}>Upcoming events</span>
-        </div>
-        <Link href={ROUTES.talks} className={styles.stripViewAll}>See all</Link>
-      </div>
-      <div className={styles.stripScroll}>
-        {upcoming.map(w => (
-          <div key={w.id} className={`${styles.upcomingCard} card`}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span className={`badge ${w.price === 0 ? 'badge-teal' : 'badge-saffron'}`}>{w.price === 0 ? 'Free' : `₹${w.price}`}</span>
-              {w.isDemo && <span className="badge badge-neutral">Demo</span>}
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--color-saffron)', fontWeight: 600, marginBottom: 4 }}>{w.date} · {w.time}</div>
-            <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: 6, lineHeight: 1.3 }}>{w.title}</div>
-            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 10 }}>by {w.host.name} · {w.seatsLeft} seats left</div>
-            <Link href={ROUTES.talks} className={`btn btn-sm btn-full ${w.isRegistered ? 'btn-teal' : 'btn-outline'}`}>
-              {w.isRegistered ? '✓ Registered' : 'Register'}
-            </Link>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function PollPost({ post }: { post: (typeof mockPosts)[0] }) {
-  const [voted, setVoted] = useState<number | null>(null);
-  const [liked, setLiked] = useState(post.isLiked ?? false);
-  const [likeCount, setLikeCount] = useState(post.likes);
-  const totalVotes = pollData.reduce((s, p) => s + p.votes, 0);
-
-  return (
-    <div className={`${styles.postCard} card`}>
-      <div className={styles.postHeader}>
-        <Link href={ROUTES.profile(post.author.id)} className="avatar avatar-md" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, textDecoration: 'none' }}>
-          {post.author.initials}
-        </Link>
-        <div className={styles.postMeta}>
-          <div className={styles.postAuthor}>
-            <Link href={ROUTES.profile(post.author.id)} style={{ color: 'inherit', textDecoration: 'none' }}>{post.author.name}</Link>
-            {post.author.isVerified && <span className="verified-badge">✓</span>}
-          </div>
-          <div className={styles.postSubMeta}>{post.author.headline} · {post.time}</div>
-        </div>
-        <button className={styles.postMore}><MoreHorizontal size={18} /></button>
-      </div>
-      <div className={styles.postBody}>
-        <div className={`${styles.postTypeBadge}`} style={{ background: 'var(--color-saffron-subtle)', color: 'var(--color-saffron-dark)', borderColor: 'var(--color-saffron)' }}>
-          <BarChart2 size={12} /> Poll
-        </div>
-        <p className={styles.postContent}>Which frontend framework should I learn in 2027? 🤔</p>
-        <div className={styles.pollOptions}>
-          {pollData.map((opt, i) => (
-            <button
-              key={i}
-              className={`${styles.pollOption} ${voted === i ? styles.pollOptionVoted : ''} ${voted !== null ? styles.pollOptionResult : ''}`}
-              onClick={() => !voted && setVoted(i)}
-            >
-              <div className={styles.pollOptionBar} style={{ width: voted !== null ? `${opt.pct}%` : '0%', background: voted === i ? 'var(--color-primary)' : 'var(--color-bg-secondary)' }} />
-              <span className={styles.pollOptionLabel}>
-                {voted === i && <CheckCircle size={12} style={{ color: 'var(--color-primary)' }} />}
-                {opt.option}
-              </span>
-              {voted !== null && <span className={styles.pollOptionPct}>{opt.pct}%</span>}
-            </button>
-          ))}
-        </div>
-        <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: 8 }}>
-          {voted !== null ? `${totalVotes} votes · 2 days left` : `${totalVotes} votes · Vote to see results`}
-        </div>
-      </div>
-      <div className={styles.postActions}>
-        <button className={`${styles.postAction} ${liked ? styles.postActionLiked : ''}`} onClick={() => { setLiked(l => !l); setLikeCount(c => liked ? c - 1 : c + 1); }}>
-          <Heart size={16} fill={liked ? 'currentColor' : 'none'} /> {likeCount}
-        </button>
-        <button className={styles.postAction}><MessageCircle size={16} /> {post.comments}</button>
-        <button className={styles.postAction}><Share2 size={16} /> {post.shares}</button>
-      </div>
-    </div>
-  );
-}
-
-function FeedPost({ post }: { post: (typeof mockPosts)[0] }) {
-  const [liked, setLiked] = useState(post.isLiked ?? false);
-  const [saved, setSaved] = useState(post.isSaved ?? false);
-  const [likeCount, setLikeCount] = useState(post.likes);
-  const [showComments, setShowComments] = useState(false);
-  const [commentText, setCommentText] = useState('');
-  const [comments, setComments] = useState(sampleComments);
-  const { user } = useAuth();
-
-  const handleLike = () => { setLiked(l => !l); setLikeCount(c => liked ? c - 1 : c + 1); };
-
-  const handleComment = () => {
-    if (!commentText.trim()) return;
-    setComments(c => [{ author: mockUsers[0], text: commentText, time: 'just now', likes: 0 }, ...c]);
-    setCommentText('');
-  };
-
-  return (
-    <div className={`${styles.postCard} card`}>
-      {post.type === 'sponsored' && <div className={styles.sponsoredLabel}>{post.sponsorLabel}</div>}
-
-      <div className={styles.postHeader}>
-        <Link href={ROUTES.profile(post.author.id)} className="avatar avatar-md" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, textDecoration: 'none' }}>
-          {post.author.initials}
-        </Link>
-        <div className={styles.postMeta}>
-          <div className={styles.postAuthor}>
-            <Link href={ROUTES.profile(post.author.id)} style={{ color: 'inherit', textDecoration: 'none' }}>{post.author.name}</Link>
-            {post.author.isVerified && <span className="verified-badge">✓</span>}
-          </div>
-          <div className={styles.postSubMeta}>{post.author.headline} · {post.time}</div>
-        </div>
-        <button className={styles.postMore}><MoreHorizontal size={18} /></button>
-      </div>
-
-      <div className={styles.postBody}>
-        {post.type === 'skill-offer' && <div className={styles.postTypeBadge} style={{ background: 'var(--color-saffron-subtle)', color: 'var(--color-saffron-dark)', borderColor: 'var(--color-saffron)' }}><Zap size={12} /> Skill Offer</div>}
-        {post.type === 'achievement' && <div className={styles.postTypeBadge} style={{ background: 'var(--color-teal-subtle)', color: 'var(--color-teal-dark)', borderColor: 'var(--color-teal)' }}><Award size={12} /> Achievement</div>}
-        {post.type === 'job' && <div className={styles.postTypeBadge} style={{ background: 'var(--color-primary-subtle)', color: 'var(--color-primary)', borderColor: 'var(--color-primary)' }}><Briefcase size={12} /> Job Opportunity</div>}
-        {post.type === 'announcement' && <div className={styles.postTypeBadge} style={{ background: 'var(--color-red-subtle)', color: 'var(--color-red)', borderColor: 'var(--color-red)' }}><Bell size={12} /> Announcement</div>}
-
-        <p className={styles.postContent}>{post.content}</p>
-
-        {post.tags && (
-          <div className={styles.postTags}>
-            {post.tags.map(t => <Link key={t} href={`/search?q=${t}`} className={styles.postTag}>#{t}</Link>)}
-          </div>
-        )}
-
-        {/* Skill offer card inside post */}
-        {post.type === 'skill-offer' && (
-          <div className={styles.skillOfferCard}>
-            <div className={styles.skillOfferChip}>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>TEACHES</span>
-              <strong style={{ color: 'var(--color-primary)' }}>{post.author.teaches?.[0] ?? 'React'}</strong>
-            </div>
-            <Zap size={16} style={{ color: 'var(--color-saffron)' }} />
-            <div className={styles.skillOfferChip}>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>WANTS</span>
-              <strong style={{ color: 'var(--color-saffron-dark)' }}>{post.author.wants?.[0] ?? 'ML'}</strong>
-            </div>
-            <Link href={ROUTES.skillSwaps} className="btn btn-saffron btn-sm" style={{ marginLeft: 'auto' }}>
-              <Zap size={12} /> Swap
-            </Link>
-          </div>
-        )}
-      </div>
-
-      <div className={styles.postActions}>
-        <button className={`${styles.postAction} ${liked ? styles.postActionLiked : ''}`} onClick={handleLike}>
-          <Heart size={16} fill={liked ? 'currentColor' : 'none'} /> {likeCount}
-        </button>
-        <button className={`${styles.postAction} ${showComments ? styles.postActionActive : ''}`} onClick={() => setShowComments(s => !s)}>
-          <MessageCircle size={16} /> {post.comments}
-        </button>
-        <button className={styles.postAction}><Share2 size={16} /> {post.shares}</button>
-        <Link href={`/home/post/${post.id}`} className={styles.postAction} style={{ marginLeft: 'auto', marginRight: 0, fontSize: '11px', color: 'var(--color-text-muted)' }}>
-          View post →
-        </Link>
-        <button className={`${styles.postAction} ${saved ? styles.postActionSaved : ''}`} onClick={() => setSaved(s => !s)}>
-          <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
-        </button>
-      </div>
-
-      {showComments && (
-        <div className={styles.commentsSection}>
-          <div className={styles.commentInput}>
-            <div className="avatar avatar-sm" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: '11px', flexShrink: 0 }}>
-              {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) ?? 'ME'}
-            </div>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Write a comment…"
-              value={commentText}
-              onChange={e => setCommentText(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleComment()}
-              style={{ flex: 1, fontSize: '13px', padding: '8px 12px' }}
-            />
-            {commentText && <button className="btn btn-primary btn-sm" onClick={handleComment}>Post</button>}
-          </div>
-          {comments.slice(0, 3).map((c, i) => (
-            <div key={i} className={styles.commentRow}>
-              <div className="avatar avatar-sm" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: '11px', flexShrink: 0 }}>{c.author.initials}</div>
-              <div className={styles.commentBubble}>
-                <div className={styles.commentAuthor}>{c.author.name} · <span style={{ fontWeight: 400, color: 'var(--color-text-muted)' }}>{c.time}</span></div>
-                <div className={styles.commentText}>{c.text}</div>
-                <div className={styles.commentActions}>
-                  <button style={{ fontSize: '11px', color: 'var(--color-text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>👍 {c.likes}</button>
-                  <button style={{ fontSize: '11px', color: 'var(--color-text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Reply</button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LeftColumn() {
-  const { user } = useAuth();
-  const strength = user?.profileStrength ?? 25;
-
-  return (
-    <div className={styles.leftCol}>
-      <div className={`${styles.profileCard} card`}>
-        <div className={styles.profileCover} />
-        <div className={styles.profileCardBody}>
-          <div className="avatar avatar-xl" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 800, fontSize: '28px', marginTop: '-40px', border: '4px solid var(--color-bg-elevated)' }}>
-            {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) ?? 'U'}
-          </div>
-          <Link href={user ? ROUTES.profile(user.id) : ROUTES.login} className={styles.profileName}>{user?.name ?? 'Your Name'}</Link>
-          <div className={styles.profileHeadline}>{user?.headline ?? 'Complete your profile'}</div>
-          <div className={styles.swapCredits}>
-            <Zap size={14} style={{ color: 'var(--color-saffron)' }} />
-            <span><strong>{user?.swapCredits ?? 0}</strong> swap credits</span>
-          </div>
-          <div style={{ marginTop: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: 6 }}>
-              <span style={{ color: 'var(--color-text-secondary)' }}>Profile strength</span>
-              <span style={{ fontWeight: 700, color: strength > 70 ? 'var(--color-teal)' : 'var(--color-saffron)' }}>{strength}%</span>
-            </div>
-            <div className="progress-bar">
-              <div className={`progress-fill ${strength > 70 ? 'progress-teal' : 'progress-saffron'}`} style={{ width: `${strength}%` }} />
-            </div>
-          </div>
-          <div className={styles.profileStats}>
-            <div className={styles.profileStat}><strong>12</strong><span>Swaps</span></div>
-            <div className={styles.profileStatDiv} />
-            <div className={styles.profileStat}><strong>2.4K</strong><span>Followers</span></div>
-            <div className={styles.profileStatDiv} />
-            <div className={styles.profileStat}><strong>5</strong><span>Courses</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div className={`${styles.shortcutsCard} card`}>
-        <div className={styles.shortcutsTitle}>Quick access</div>
-        {[
-          { icon: <Zap size={15} />, label: 'My skills & swaps', href: ROUTES.skillSwaps },
-          { icon: <BookOpen size={15} />, label: 'My courses', href: ROUTES.courses },
-          { icon: <Briefcase size={15} />, label: 'My workspaces', href: ROUTES.work },
-          { icon: <Users size={15} />, label: 'Groups', href: '/groups' },
-          { icon: <Bookmark size={15} />, label: 'Saved items', href: '#saved' },
-          { icon: <Play size={15} />, label: 'Demo Hub', href: ROUTES.demo },
-        ].map(item => (
-          <Link key={item.label} href={item.href} className={styles.shortcut}>
-            <span className={styles.shortcutIcon}>{item.icon}</span>
-            {item.label}
-          </Link>
-        ))}
-      </div>
-
-      <div className={`${styles.trendingCard} card`}>
-        <div className={styles.shortcutsTitle}>🔥 Trending skills</div>
-        {['React', 'Machine Learning', 'Figma', 'AWS', 'Python', 'Product Management'].map((skill, i) => (
-          <Link key={skill} href={`/search?q=${skill}`} className={styles.trendingItem}>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', width: 16 }}>#{i + 1}</span>
-            <span style={{ fontSize: '13px', fontWeight: 600 }}>{skill}</span>
-            <TrendingUp size={12} style={{ color: 'var(--color-teal)', marginLeft: 'auto' }} />
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function RightColumn() {
-  return (
-    <div className={styles.rightCol}>
-      <div className={`${styles.swapPeopleCard} card`}>
-        <div className={styles.rightColTitle}>
-          People to swap with
-          <Link href={ROUTES.skills} style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: 600 }}>See all</Link>
-        </div>
-        {mockUsers.slice(0, 4).map(u => (
-          <div key={u.id} className={styles.swapPerson}>
-            <Link href={ROUTES.profile(u.id)} className="avatar avatar-md" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, flexShrink: 0, textDecoration: 'none' }}>
-              {u.initials}
-            </Link>
-            <div className={styles.swapPersonInfo}>
-              <div style={{ fontSize: '13px', fontWeight: 700 }}>
-                <Link href={ROUTES.profile(u.id)} style={{ color: 'var(--color-text)', textDecoration: 'none' }}>{u.name}</Link>
-                {u.isVerified && <span className="verified-badge" style={{ marginLeft: 4 }}>✓</span>}
-              </div>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 4, lineHeight: 1.3 }}>{u.matchReason}</div>
-              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                {u.teaches.slice(0, 1).map(s => <span key={s} className="chip" style={{ fontSize: '10px' }}>{s}</span>)}
-              </div>
-            </div>
-            <Link href={ROUTES.skillSwaps} className="btn btn-primary btn-sm">Swap</Link>
-          </div>
-        ))}
-      </div>
-
-      <div className={`${styles.eventsCard} card`}>
-        <div className={styles.rightColTitle}>
-          Events this week
-          <Link href={ROUTES.talks} style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: 600 }}>All →</Link>
-        </div>
-        {mockWebinars.slice(0, 3).map(w => (
-          <Link key={w.id} href={ROUTES.talks} className={styles.eventItem}>
-            <div className={styles.eventItemDate}>
-              <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-primary)' }}>{w.isLive ? '🔴' : '📅'}</span>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 600, lineHeight: 1.3 }}>{w.title}</div>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{w.isLive ? 'Live now' : `${w.date} · ${w.time}`}</div>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      <div className={`${styles.eventsCard} card`}>
-        <div className={styles.rightColTitle}>
-          Trending courses
-          <Link href={ROUTES.courses} style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: 600 }}>Browse →</Link>
-        </div>
-        {mockCourses.slice(0, 3).map(c => (
-          <div key={c.id} className={styles.eventItem}>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 600, lineHeight: 1.3 }}>{c.title}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                <span style={{ fontSize: '10px' }}>⭐ {c.rating}</span>
-                <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{c.students.toLocaleString('en-IN')} students</span>
-                <span className={`badge ${c.isFree ? 'badge-teal' : 'badge-saffron'}`} style={{ fontSize: '10px' }}>{c.isFree ? 'Free' : `₹${c.price}`}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className={`${styles.aiMatchCard} card`}>
-        <div className={styles.aiMatchHeader}>
-          <Sparkles size={16} style={{ color: 'var(--color-saffron)' }} />
-          <span>Your AI match of the day</span>
-        </div>
-        <div className={styles.aiMatchPerson}>
-          <div className="avatar avatar-lg" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 800, fontSize: '20px', flexShrink: 0 }}>{mockUsers[0].initials}</div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '14px' }}>{mockUsers[0].name}</div>
-            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: 6 }}>{mockUsers[0].headline}</div>
-            <span className="badge badge-saffron">98% match</span>
-          </div>
-        </div>
-        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.5, margin: '10px 0' }}>
-          Teaches React · Wants ML · Same city · Free this weekend
-        </div>
-        <Link href={ROUTES.profile(mockUsers[0].id)} className="btn btn-saffron btn-sm btn-full">
-          <Zap size={12} /> Request swap
-        </Link>
-      </div>
-
-      <div className={styles.demoCard} style={{ background: 'var(--color-primary-subtle)', border: '1.5px solid var(--color-primary)' }}>
-        <div style={{ fontSize: '24px', marginBottom: 8 }}>🎯</div>
-        <div style={{ fontSize: '14px', fontWeight: 700, marginBottom: 6 }}>Try the Demo Hub</div>
-        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginBottom: 12, lineHeight: 1.4 }}>See every feature of Hunar with sample data.</div>
-        <Link href={ROUTES.demo} className="btn btn-primary btn-sm btn-full">Explore Demo →</Link>
-      </div>
-    </div>
-  );
+interface PersonCard {
+  userId: string;
+  name: string;
+  headline: string;
+  intro: string;
+  skills: string[];
+  isFollowing: boolean;
+  connectionStatus: string;
 }
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState('For you');
-  const [showPoll] = useState(true);
+  const { user } = useAuth();
+  const [posts, setPosts] = useState<PostDTO[]>([]);
+  const [peopleToConnect, setPeopleToConnect] = useState<PersonCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
 
-  const feedPosts = [...mockPosts];
+  // Composer state
+  const [content, setContent] = useState('');
+  const [category, setCategory] = useState('general');
+  const [visibility, setVisibility] = useState<'public' | 'followers'>('public');
+  const [externalUrl, setExternalUrl] = useState('');
+  const [hashtags, setHashtags] = useState('');
+  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [posting, setPosting] = useState(false);
+
+  // Comment input per post
+  const [commentMap, setCommentMap] = useState<Record<string, string>>({});
+
+  const loadFeed = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [postsRes, netRes] = await Promise.all([
+        apiFetch<{ items: PostDTO[] }>('/api/posts'),
+        apiFetch<{ peopleToConnect: PersonCard[] }>('/api/social/network'),
+      ]);
+      setPosts(postsRes.data.items);
+      setPeopleToConnect(netRes.data.peopleToConnect);
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFeed();
+  }, [loadFeed]);
+
+  const handleCreatePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!content.trim()) return;
+    setPosting(true);
+    try {
+      const formData = new FormData();
+      formData.append('content', content.trim());
+      formData.append('category', category);
+      formData.append('visibility', visibility);
+      if (externalUrl.trim()) formData.append('externalUrl', externalUrl.trim());
+      if (hashtags.trim()) formData.append('hashtags', hashtags.trim());
+      for (const file of mediaFiles) {
+        formData.append('media', file);
+      }
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message ?? 'Failed to publish post.');
+      }
+      setContent('');
+      setExternalUrl('');
+      setHashtags('');
+      setMediaFiles([]);
+      setNotice({ type: 'success', message: 'Post published!' });
+      await loadFeed();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const handleInteract = async (postId: string, action: 'like' | 'save' | 'share' | 'comment' | 'report') => {
+    try {
+      const reason = action === 'report' ? window.prompt('Reason for reporting this post?') ?? '' : undefined;
+      if (action === 'report' && !reason?.trim()) return;
+      await apiPost(`/api/posts/${postId}/interact`, {
+        action,
+        body: action === 'comment' ? commentMap[postId] : undefined,
+        reason,
+      });
+      if (action === 'comment') setCommentMap((m) => ({ ...m, [postId]: '' }));
+      if (action === 'report') setNotice({ type: 'success', message: 'Report submitted for moderation.' });
+      await loadFeed();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const handleFollow = async (targetUserId: string) => {
+    try {
+      await apiPost('/api/social/follow', { targetUserId });
+      await loadFeed();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
+
+  const handleConnect = async (targetUserId: string) => {
+    try {
+      await apiPost('/api/social/connect', { targetUserId, action: 'send' });
+      setNotice({ type: 'success', message: 'Connection request sent!' });
+      await loadFeed();
+    } catch (err) {
+      setNotice({ type: 'error', message: errorMessage(err) });
+    }
+  };
 
   return (
     <AppShell>
-      <div className={styles.page}>
-        <div className={styles.inner}>
-          <div className="hide-mobile">
-            <LeftColumn />
-          </div>
+      <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: '24px var(--space-6)', display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr) 300px', gap: 20, alignItems: 'start' }}>
+        {/* LEFT SIDEBAR */}
+        <aside className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {user ? (
+            <>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 16 }}>{user.name}</div>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{user.headline ?? user.email}</div>
+              </div>
+              <div style={{ fontSize: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>Profile completion</span>
+                  <strong>{user.profileStrength}%</strong>
+                </div>
+                <div className="progress-bar"><div className="progress-fill progress-teal" style={{ width: `${user.profileStrength}%` }} /></div>
+              </div>
+            </>
+          ) : (
+            <Link href={ROUTES.login} className="btn btn-primary btn-sm">Sign in to AUREN</Link>
+          )}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+            {[
+              { href: '/learn', label: 'My Learning', icon: <BookOpen size={14} /> },
+              { href: '/skills', label: 'My Skills & Swaps', icon: <Zap size={14} /> },
+              { href: '/work', label: 'My Workspaces', icon: <Briefcase size={14} /> },
+              { href: '/notifications', label: 'Notifications', icon: <Bell size={14} /> },
+            ].map((item) => (
+              <Link key={item.href} href={item.href} className="btn btn-ghost btn-sm" style={{ justifyContent: 'flex-start' }}>
+                {item.icon} {item.label}
+              </Link>
+            ))}
+          </nav>
+        </aside>
 
-          <div className={styles.feed}>
-            <LiveStrip />
-            <OngoingStrip />
-            <UpcomingStrip />
-            <RichPostComposer />
+        {/* CENTER — GLOBAL FEED */}
+        <main style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Notice notice={notice} onDismiss={() => setNotice(null)} />
 
-            <div className={`${styles.feedTabs} scroll-x`}>
-              {feedTabs.map(tab => (
-                <button key={tab} className={`${styles.feedTab} ${activeTab === tab ? styles.feedTabActive : ''}`} onClick={() => setActiveTab(tab)}>
-                  {tab}
+          {user && (
+            <form onSubmit={handleCreatePost} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <textarea
+                rows={3}
+                required
+                className="form-input"
+                placeholder="Share a professional update, learning milestone, course release, or skill insight…"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <input type="url" className="form-input" placeholder="External URL (optional)" value={externalUrl} onChange={(e) => setExternalUrl(e.target.value)} />
+                <input type="text" className="form-input" placeholder="Hashtags (e.g. react, ai)" value={hashtags} onChange={(e) => setHashtags(e.target.value)} />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
+                    <ImageIcon size={13} /> Media ({mediaFiles.length})
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      multiple
+                      hidden
+                      onChange={(e) => setMediaFiles(Array.from(e.target.files ?? []))}
+                    />
+                  </label>
+                  <select className="form-input" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}>
+                    <option value="general">General</option>
+                    <option value="learning">Learning</option>
+                    <option value="skills">Skills</option>
+                    <option value="workspace">Workspace Update</option>
+                    <option value="achievement">Achievement</option>
+                  </select>
+                  <select className="form-input" value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'followers')} style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}>
+                    <option value="public">Public</option>
+                    <option value="followers">Followers only</option>
+                  </select>
+                </div>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={posting}>
+                  <Send size={13} /> {posting ? 'Posting…' : 'Publish'}
                 </button>
-              ))}
-            </div>
+              </div>
+            </form>
+          )}
 
-            <div className={styles.posts}>
-              {feedPosts.map((post, i) => (
-                <React.Fragment key={post.id}>
-                  {i === 1 && showPoll && <PollPost post={post} />}
-                  <FeedPost post={post} />
-                </React.Fragment>
-              ))}
+          {loading ? (
+            <div className="card" style={{ padding: 40, textAlign: 'center' }}>Loading feed…</div>
+          ) : posts.length === 0 ? (
+            <div className="card" style={{ padding: 40, textAlign: 'center', fontSize: 13, color: 'var(--color-text-muted)' }}>
+              No posts yet. Be the first to share an update!
             </div>
-          </div>
+          ) : (
+            posts.map((post) => (
+              <div key={post.id} className="card" style={{ padding: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                  <div>
+                    <Link href={ROUTES.profile(post.author.id)} style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-text)', textDecoration: 'none' }}>
+                      {post.author.name}
+                    </Link>
+                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
+                      {post.author.headline ?? 'AUREN Member'} · {relativeTime(post.createdAt)} · <span className="badge badge-neutral">{post.visibility}</span>
+                    </div>
+                  </div>
+                  {user && user.id !== post.author.id && (
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => void handleFollow(post.author.id)}>
+                      {post.isFollowingAuthor ? 'Following' : 'Follow'}
+                    </button>
+                  )}
+                </div>
 
-          <div className="hide-mobile hide-tablet">
-            <RightColumn />
-          </div>
-        </div>
+                <Link href={`/home/post/${post.id}`} style={{ display: 'block', marginTop: 10, fontSize: 14, lineHeight: 1.6, color: 'var(--color-text)', textDecoration: 'none', whiteSpace: 'pre-wrap' }}>
+                  {post.content}
+                </Link>
+
+                {post.externalUrl && (
+                  <a href={post.externalUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: 12, color: 'var(--color-primary)' }}>
+                    {post.externalUrl}
+                  </a>
+                )}
+
+                {post.media.map((m, idx) =>
+                  m.kind === 'video' ? (
+                    <video key={idx} src={m.url} controls style={{ width: '100%', borderRadius: 10, marginTop: 10, maxHeight: 320 }} />
+                  ) : (
+                    <img key={idx} src={m.url} alt={m.name} style={{ width: '100%', borderRadius: 10, marginTop: 10, maxHeight: 360, objectFit: 'cover' }} />
+                  ),
+                )}
+
+                {post.hashtags.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+                    {post.hashtags.map((h) => <span key={h} className="chip" style={{ fontSize: 11 }}>#{h}</span>)}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: 10, marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
+                  <button type="button" className={`btn btn-ghost btn-sm ${post.isLiked ? 'btn-saffron' : ''}`} onClick={() => void handleInteract(post.id, 'like')}>
+                    <Heart size={13} /> {post.likeCount}
+                  </button>
+                  <Link href={`/home/post/${post.id}`} className="btn btn-ghost btn-sm">
+                    <MessageCircle size={13} /> {post.commentCount}
+                  </Link>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleInteract(post.id, 'share')}>
+                    <Share2 size={13} /> {post.shareCount}
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleInteract(post.id, 'save')}>
+                    <Bookmark size={13} /> {post.isSaved ? 'Saved' : 'Save'}
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleInteract(post.id, 'report')}>
+                    <Flag size={13} /> Report
+                  </button>
+                </div>
+
+                {user && (
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="Write a comment…"
+                      value={commentMap[post.id] ?? ''}
+                      onChange={(e) => setCommentMap((m) => ({ ...m, [post.id]: e.target.value }))}
+                      style={{ flex: 1, padding: '6px 10px', fontSize: 12 }}
+                    />
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => void handleInteract(post.id, 'comment')}>
+                      Reply
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </main>
+
+        {/* RIGHT SIDEBAR — PEOPLE TO CONNECT */}
+        <aside className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 800 }}>People to Connect</h3>
+          {peopleToConnect.length === 0 ? (
+            <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>No recommendations yet.</p>
+          ) : (
+            peopleToConnect.map((p) => (
+              <div key={p.userId} style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)', fontSize: 12 }}>
+                <Link href={ROUTES.profile(p.userId)} style={{ fontWeight: 700, fontSize: 13, color: 'var(--color-text)', textDecoration: 'none' }}>
+                  {p.name}
+                </Link>
+                <div style={{ color: 'var(--color-text-muted)', marginTop: 2 }}>{p.headline}</div>
+                {p.skills.length > 0 && (
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
+                    {p.skills.map((s) => <span key={s} className="chip" style={{ fontSize: 10 }}>{s}</span>)}
+                  </div>
+                )}
+                {user && (
+                  <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => void handleFollow(p.userId)}>
+                      {p.isFollowing ? 'Following' : 'Follow'}
+                    </button>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={p.connectionStatus !== 'none'} onClick={() => void handleConnect(p.userId)}>
+                      {p.connectionStatus === 'connected' ? <><UserCheck size={12} /> Connected</> : p.connectionStatus === 'pending_sent' ? 'Pending' : <><UserPlus size={12} /> Connect</>}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </aside>
       </div>
     </AppShell>
   );

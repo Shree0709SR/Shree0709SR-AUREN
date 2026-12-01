@@ -78,7 +78,7 @@ export function permissionsFor(role?: WorkspaceRole): WorkspacePermissions {
   if (role === 'project_manager') {
     return {
       canManageWorkspace: false, canDeleteWorkspace: false, canManageMembers: false,
-      canInvite: false, canManageProjects: true, canPostAnnouncements: true,
+      canInvite: true, canManageProjects: true, canPostAnnouncements: true,
       canManageRequests: false,
     };
   }

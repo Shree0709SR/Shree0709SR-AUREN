@@ -27,9 +27,9 @@ export default function TalksPage() {
               <h1 className={styles.heroTitle}>Hunar Talks</h1>
               <p className={styles.heroDesc}>Live webinars, workshops, and events — from experts across India.</p>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                <button className="btn btn-saffron">
+                <Link href="/learn/host?mode=webinar" className="btn btn-saffron">
                   <Radio size={16} /> Host a webinar
-                </button>
+                </Link>
                 <Link href="#upcoming" className="btn btn-outline" style={{ color: 'white', borderColor: 'rgba(255,255,255,0.4)' }}>
                   Browse upcoming
                 </Link>

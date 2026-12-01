@@ -1,12 +1,12 @@
 .page { min-height: calc(100vh - var(--topbar-height)); }
 .pageHeader { background: var(--color-bg-elevated); border-bottom: 1px solid var(--color-border); padding: var(--space-5) 0 0; position: sticky; top: var(--topbar-height); z-index: 10; }
-.pageHeaderInner { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-6); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.workspaceInfo {}
+.pageHeaderInner { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-6); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .companyBadge { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); font-weight: var(--font-semibold); margin-bottom: 4px; }
 .wsName { font-size: var(--text-2xl); font-weight: var(--font-extrabold); color: var(--color-text); }
 .inner { max-width: var(--content-max); margin: 0 auto; padding: var(--space-6); }
 
-/* Overview */
+.authGate { max-width: 560px; margin: 40px auto; padding: 48px 32px; text-align: center; }
+
 .overview { display: flex; flex-direction: column; gap: var(--space-5); }
 .statsRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
 .statCard { padding: var(--space-5); display: flex; flex-direction: column; gap: 4px; }
@@ -14,50 +14,44 @@
 .statValue { font-size: var(--text-2xl); font-weight: var(--font-extrabold); color: var(--color-text); }
 .statSub { font-size: var(--text-xs); color: var(--color-teal); font-weight: var(--font-medium); }
 
-.progressSection { padding: var(--space-5); }
 .overviewGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
-.recentTasks { padding: var(--space-5); }
-.teamCard { padding: var(--space-5); }
+.recentTasks, .teamCard { padding: var(--space-5); }
 .sectionHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
 .sectionHeader h3 { font-size: var(--text-base); font-weight: var(--font-bold); color: var(--color-text); }
 
-.taskRow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.taskRow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); text-decoration: none; color: inherit; }
 .taskRow:last-child { border-bottom: none; }
 .taskStatusDot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.memberRow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
-.onlineDot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-teal); flex-shrink: 0; }
 
-/* Kanban */
-.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); overflow-x: auto; }
-.kanbanCol { background: var(--color-bg-secondary); border-radius: var(--radius-lg); padding: var(--space-4); min-width: 240px; }
-.kanbanColHeader { border-top: 3px solid; border-radius: var(--radius-sm) var(--radius-sm) 0 0; padding-bottom: var(--space-3); margin-bottom: var(--space-3); display: flex; align-items: center; justify-content: space-between; }
-.kanbanCards { display: flex; flex-direction: column; gap: var(--space-3); }
-.taskCard { padding: var(--space-4); }
-.addTaskBtn { width: 100%; padding: 10px; border: 1.5px dashed var(--color-border); border-radius: var(--radius-md); background: none; color: var(--color-text-muted); font-size: var(--text-sm); font-family: var(--font-sans); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all var(--transition-fast); }
-.addTaskBtn:hover { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-subtle); }
+.notifBtn { width: 100%; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; border: none; border-bottom: 1px solid var(--color-border); background: transparent; cursor: pointer; font-family: var(--font-sans); color: inherit; }
+.notifBtn:last-child { border-bottom: none; }
 
-/* Chat */
-.chatSection { display: grid; grid-template-columns: 220px 1fr; height: calc(100vh - 200px); gap: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--color-bg-elevated); }
-.chatSidebar { border-right: 1px solid var(--color-border); background: var(--color-bg-secondary); }
-.chatChannel { padding: 10px 16px; cursor: pointer; font-size: '13px'; color: 'var(--color-text-secondary)'; transition: background var(--transition-fast); }
-.chatChannel:hover { background: var(--color-bg-elevated); }
-.chatMain { display: flex; flex-direction: column; }
-.chatMessages { flex: 1; overflow-y: auto; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
-.chatMsg { display: flex; gap: var(--space-3); align-items: flex-start; }
-.chatInput { display: flex; gap: var(--space-3); padding: var(--space-4); border-top: 1px solid var(--color-border); }
+.wsMiniGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.wsMiniCard { padding: var(--space-4); text-decoration: none; color: inherit; display: flex; flex-direction: column; }
 
-/* Members */
-.membersGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
-.memberCard { padding: var(--space-5); text-align: center; display: flex; flex-direction: column; align-items: center; }
+.emptyBox { padding: 24px; text-align: center; color: var(--color-text-muted); display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 13px; }
 
-@media (max-width: 1280px) { .statsRow { grid-template-columns: repeat(2, 1fr); } .kanban { grid-template-columns: repeat(2, 1fr); } .membersGrid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 768px) {
-  .pageHeaderInner { flex-direction: column; }
+.toolbar { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); }
+.scopePills { display: flex; gap: 8px; flex-wrap: wrap; }
+.scopeBtn { padding: 7px 14px; border: 1.5px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg-elevated); font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; font-family: var(--font-sans); transition: all var(--transition-fast); }
+.scopeBtn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.scopeBtnActive { background: var(--color-primary); border-color: var(--color-primary); color: white; }
+
+.filterControls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.searchBox { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1.5px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg-elevated); flex: 1; min-width: 220px; }
+.searchInput { border: none; background: transparent; outline: none; font-family: var(--font-sans); font-size: 13px; color: var(--color-text); width: 100%; }
+
+.wsGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.wsCard { padding: var(--space-5); display: flex; flex-direction: column; }
+
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 24px; }
+
+@media (max-width: 1100px) {
   .statsRow { grid-template-columns: repeat(2, 1fr); }
-  .overviewGrid { grid-template-columns: 1fr; }
-  .kanban { grid-template-columns: 1fr; }
-  .chatSection { grid-template-columns: 1fr; height: auto; }
-  .chatSidebar { display: none; }
-  .membersGrid { grid-template-columns: repeat(2, 1fr); }
+  .wsMiniGrid, .wsGrid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .overviewGrid, .wsMiniGrid, .wsGrid { grid-template-columns: 1fr; }
   .inner { padding: var(--space-4); }
 }

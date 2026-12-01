@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, Smartphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { errorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
@@ -35,8 +36,8 @@ export default function LoginPage() {
     try {
       await login(form.email, form.password);
       router.push(ROUTES.home);
-    } catch {
-      setErrors({ general: 'Login failed. Please check your credentials.' });
+    } catch (err) {
+      setErrors({ general: errorMessage(err) });
     } finally {
       setLoading(false);
     }
@@ -58,9 +59,16 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoLogin = (role: 'student' | 'educator' | 'company' | 'advertiser') => {
-    loginAsDemo(role);
-    router.push(ROUTES.home);
+  const handleDemoLogin = async (role: 'student' | 'educator' | 'company' | 'advertiser') => {
+    setErrors({});
+    setLoading(true);
+    try {
+      await loginAsDemo(role);
+      router.push(ROUTES.home);
+    } catch (err) {
+      setErrors({ general: errorMessage(err) });
+      setLoading(false);
+    }
   };
 
   const valuePoints = [

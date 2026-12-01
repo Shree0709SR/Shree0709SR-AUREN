@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Play, ArrowRight, CheckCircle, Users, Award } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { errorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
 
@@ -24,8 +26,24 @@ const demoAccounts = [
 
 export default function DemoHubPage() {
   const { user, loginAsDemo } = useAuth();
+  const router = useRouter();
   const [activeDemo, setActiveDemo] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState(0);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [demoLoading, setDemoLoading] = useState<string | null>(null);
+
+  const handleDemoAccount = async (role: 'student' | 'educator' | 'company' | 'advertiser') => {
+    setDemoError(null);
+    setDemoLoading(role);
+    try {
+      await loginAsDemo(role);
+      router.push(ROUTES.work);
+    } catch (err) {
+      setDemoError(errorMessage(err));
+    } finally {
+      setDemoLoading(null);
+    }
+  };
 
   const activeModule = demoModules.find(m => m.id === activeDemo);
 
@@ -66,19 +84,25 @@ export default function DemoHubPage() {
             Switch perspectives instantly
           </h2>
           <p className={styles.sectionDesc}>Log in as a demo account to see Hunar from a different angle.</p>
+          {demoError && (
+            <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 10, background: 'var(--color-red-subtle)', color: 'var(--color-red)', fontSize: 13 }}>
+              {demoError}
+            </div>
+          )}
           <div className={styles.accountsGrid}>
             {demoAccounts.map(acc => (
               <button
                 key={acc.role}
                 className={`${styles.accountCard} card card-hoverable`}
-                onClick={() => loginAsDemo(acc.role)}
+                onClick={() => void handleDemoAccount(acc.role)}
+                disabled={demoLoading !== null}
               >
                 <div className={styles.accountEmoji}>{acc.emoji}</div>
                 <div className={styles.accountLabel}>{acc.label}</div>
                 <div className={styles.accountName}>{acc.name}</div>
                 <div className={styles.accountDesc}>{acc.desc}</div>
                 <div className="btn btn-outline btn-sm" style={{ marginTop: 14, width: '100%', pointerEvents: 'none' }}>
-                  <Play size={13} /> Try this view
+                  <Play size={13} /> {demoLoading === acc.role ? 'Signing in…' : 'Try this view'}
                 </div>
               </button>
             ))}

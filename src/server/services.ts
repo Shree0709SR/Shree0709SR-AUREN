@@ -1,10 +1,22 @@
+import { randomBytes } from 'node:crypto';
 import { Types } from 'mongoose';
 import ActivityLogModel from '@/server/models/ActivityLog';
+import AnnouncementModel from '@/server/models/Announcement';
+import CommentModel from '@/server/models/Comment';
+import DecisionPollModel from '@/server/models/DecisionPoll';
+import DiscussionModel from '@/server/models/Discussion';
+import FileAttachmentModel from '@/server/models/FileAttachment';
+import MeetingModel from '@/server/models/Meeting';
 import NotificationModel from '@/server/models/Notification';
 import ProjectModel from '@/server/models/Project';
+import ProjectStageModel from '@/server/models/ProjectStage';
 import TaskDependencyModel from '@/server/models/TaskDependency';
 import TaskModel from '@/server/models/Task';
+import WorkspaceInvitationModel from '@/server/models/WorkspaceInvitation';
+import WorkspaceJoinRequestModel from '@/server/models/WorkspaceJoinRequest';
 import WorkspaceMembershipModel from '@/server/models/WorkspaceMembership';
+import WorkspaceModel from '@/server/models/Workspace';
+import { storage } from '@/server/storage';
 import type { NotificationType } from '@/types/work';
 
 type ObjectIdLike = Types.ObjectId | string;
@@ -176,4 +188,75 @@ export async function createDependencies(
   if (docs.length) {
     await TaskDependencyModel.insertMany(docs, { ordered: false });
   }
+}
+
+/** Generate a unique human-readable workspace identifier (e.g. AUR-4F8A). */
+export async function generateWorkspaceIdentifier(): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const suffix = randomBytes(2).toString('hex').toUpperCase();
+    const candidate = `AUR-${suffix}`;
+    const exists = await WorkspaceModel.exists({ identifier: candidate });
+    if (!exists) return candidate;
+  }
+  return `AUR-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+}
+
+/** Cascade delete all workspace records and stored file attachments. */
+export async function deleteWorkspaceCascade(workspaceId: ObjectIdLike): Promise<void> {
+  const wsId = requiredObjectId(workspaceId);
+  const attachments = await FileAttachmentModel.find({ workspaceId: wsId }).select('storageKey').lean();
+  await Promise.all(attachments.map((file) => storage.remove(file.storageKey)));
+  await Promise.all([
+    WorkspaceMembershipModel.deleteMany({ workspaceId: wsId }),
+    WorkspaceInvitationModel.deleteMany({ workspaceId: wsId }),
+    WorkspaceJoinRequestModel.deleteMany({ workspaceId: wsId }),
+    ProjectModel.deleteMany({ workspaceId: wsId }),
+    ProjectStageModel.deleteMany({ workspaceId: wsId }),
+    TaskModel.deleteMany({ workspaceId: wsId }),
+    TaskDependencyModel.deleteMany({ workspaceId: wsId }),
+    AnnouncementModel.deleteMany({ workspaceId: wsId }),
+    DiscussionModel.deleteMany({ workspaceId: wsId }),
+    CommentModel.deleteMany({ workspaceId: wsId }),
+    DecisionPollModel.deleteMany({ workspaceId: wsId }),
+    MeetingModel.deleteMany({ workspaceId: wsId }),
+    FileAttachmentModel.deleteMany({ workspaceId: wsId }),
+    ActivityLogModel.deleteMany({ workspaceId: wsId }),
+    NotificationModel.deleteMany({ workspaceId: wsId }),
+    WorkspaceModel.deleteOne({ _id: wsId }),
+  ]);
+}
+
+/** Generate deadline reminder notifications for tasks due within 24 hours without duplicating. */
+export async function emitDueTaskReminders(userId?: ObjectIdLike): Promise<number> {
+  const now = new Date();
+  const soon = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const query: Record<string, unknown> = {
+    status: { $nin: ['completed'] },
+    deadline: { $gte: now, $lte: soon },
+    assigneeId: userId ? requiredObjectId(userId) : { $exists: true, $ne: null },
+  };
+  const tasks = await TaskModel.find(query).lean();
+  let created = 0;
+  for (const task of tasks) {
+    if (!task.assigneeId) continue;
+    const existing = await NotificationModel.exists({
+      userId: task.assigneeId,
+      taskId: task._id,
+      type: 'task_due',
+      createdAt: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+    });
+    if (existing) continue;
+    await NotificationModel.create({
+      userId: task.assigneeId,
+      type: 'task_due',
+      title: `Deadline approaching: ${task.title}`,
+      body: `This task is due within 24 hours.`,
+      href: `/work/${String(task.workspaceId)}?tab=tasks`,
+      workspaceId: task.workspaceId,
+      projectId: task.projectId,
+      taskId: task._id,
+    });
+    created += 1;
+  }
+  return created;
 }
