@@ -41,6 +41,12 @@ yarn-error.log*
 /server-out.log
 /server-err.log
 
+# database backups & local uploaded data
+/backups/
+/data/
+/server-out.log
+/server-err.log
+
 # vercel
 .vercel
 
