@@ -34,6 +34,12 @@ yarn-error.log*
 .env*
 !.env.example
 
+# database backups & local uploaded data
+/backups/
+/data/
+/server-out.log
+/server-err.log
+
 # vercel
 .vercel
 

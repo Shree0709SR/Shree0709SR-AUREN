@@ -8,6 +8,7 @@ export interface IAIConversation {
   contextId?: string;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<IAIConversation>(
@@ -20,6 +21,7 @@ const schema = new Schema<IAIConversation>(
       default: 'home',
     },
     contextId: { type: String, trim: true },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

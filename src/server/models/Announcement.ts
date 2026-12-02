@@ -10,6 +10,7 @@ export interface IAnnouncement {
   pinned: boolean;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<IAnnouncement>(
@@ -20,6 +21,7 @@ const schema = new Schema<IAnnouncement>(
     body: { type: String, required: true, trim: true, maxlength: 8000 },
     authorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     pinned: { type: Boolean, default: false },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

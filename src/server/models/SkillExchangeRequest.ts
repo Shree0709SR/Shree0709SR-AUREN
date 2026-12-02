@@ -13,6 +13,7 @@ export interface ISkillExchangeRequest {
   swapId?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<ISkillExchangeRequest>(
@@ -26,6 +27,7 @@ const schema = new Schema<ISkillExchangeRequest>(
     message: { type: String, trim: true, maxlength: 1500 },
     status: { type: String, enum: ['pending', 'accepted', 'rejected', 'cancelled'], default: 'pending' },
     swapId: { type: Schema.Types.ObjectId, ref: 'SkillSwap' },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

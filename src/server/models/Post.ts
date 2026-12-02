@@ -16,13 +16,14 @@ export interface IPost {
   category: string;
   hashtags: string[];
   externalUrl?: string;
-  visibility: 'public' | 'followers';
+  visibility: 'public' | 'followers' | 'connections';
   media: IPostMediaItem[];
   likeCount: number;
   commentCount: number;
   shareCount: number;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const mediaSchema = new Schema<IPostMediaItem>(
@@ -44,11 +45,12 @@ const schema = new Schema<IPost>(
     category: { type: String, default: 'general', trim: true, maxlength: 60 },
     hashtags: [{ type: String, trim: true, lowercase: true, maxlength: 40 }],
     externalUrl: { type: String, trim: true, maxlength: 500 },
-    visibility: { type: String, enum: ['public', 'followers'], default: 'public', index: true },
+    visibility: { type: String, enum: ['public', 'followers', 'connections'], default: 'public', index: true },
     media: { type: [mediaSchema], default: [] },
     likeCount: { type: Number, default: 0, min: 0 },
     commentCount: { type: Number, default: 0, min: 0 },
     shareCount: { type: Number, default: 0, min: 0 },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

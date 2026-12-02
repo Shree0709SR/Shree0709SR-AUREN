@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, Smartphone } from 'lucide-react';
@@ -12,28 +12,55 @@ import styles from '../auth.module.css';
 type Mode = 'password' | 'otp';
 
 export default function LoginPage() {
-  const { login, loginAsDemo } = useAuth();
+  const { login, loginAsDemo, refreshUser } = useAuth();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('password');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
+  const [otpInfo, setOtpInfo] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [form, setForm] = useState({ email: '', password: '' });
   const setField = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get('error');
+    if (err === 'google_not_configured') {
+      setErrors({ general: 'Google login requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local.' });
+    } else if (err) {
+      setErrors({ general: 'Google sign-in could not be completed. Please try again.' });
+    }
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!form.email) errs.email = 'Enter your email or mobile number.';
     if (mode === 'password' && !form.password) errs.password = 'Enter your password.';
+    if (mode === 'otp' && otp.join('').length !== 6) errs.general = 'Enter the 6-digit OTP.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
     setLoading(true);
     try {
+      if (mode === 'otp') {
+        const res = await fetch('/api/auth/otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: form.email.trim(), otp: otp.join('') }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setErrors({ general: json.error || 'Invalid or expired OTP.' });
+          return;
+        }
+        await refreshUser();
+        router.push(ROUTES.home);
+        return;
+      }
       await login(form.email, form.password);
       router.push(ROUTES.home);
     } catch (err) {
@@ -44,9 +71,32 @@ export default function LoginPage() {
   };
 
   const handleSendOtp = async () => {
-    if (!form.email) { setErrors({ email: 'Enter your email or mobile.' }); return; }
+    if (!form.email) { setErrors({ email: 'Enter your registered email or mobile number.' }); return; }
     setErrors({});
-    setOtpSent(true);
+    setOtpInfo('');
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: form.email }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrors({ general: json.error || 'Could not send OTP.' });
+        return;
+      }
+      setOtpSent(true);
+      if (json.data?.demoCode) {
+        setOtpInfo(`Demo Mode OTP (local): ${json.data.demoCode}`);
+      } else {
+        setOtpInfo(json.data?.message || 'OTP sent to your registered email or mobile.');
+      }
+    } catch {
+      setErrors({ general: 'Network error while sending OTP.' });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleOtpChange = (i: number, val: string) => {
@@ -121,7 +171,13 @@ export default function LoginPage() {
           </div>
 
           {/* Google */}
-          <button className={styles.googleBtn}>
+          <button
+            type="button"
+            className={styles.googleBtn}
+            onClick={() => {
+              window.location.href = '/api/auth/google';
+            }}
+          >
             <svg width="20" height="20" viewBox="0 0 48 48">
               <path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.9 3 4 11.9 4 23s8.9 20 20 20c11 0 20-8 20-20 0-1.3-.2-2.7-.5-4z"/>
               <path fill="#34A853" d="M6.3 14.7l7 5.1C15.1 16.5 19.2 14 24 14c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 16.3 3 9.7 7.9 6.3 14.7z"/>
@@ -211,7 +267,14 @@ export default function LoginPage() {
                     />
                   ))}
                 </div>
-                <button type="button" className={styles.resendLink}>Resend OTP</button>
+                {otpInfo && (
+                  <div style={{ marginTop: 8, fontSize: '0.85rem', color: 'var(--brand-teal, #0d9488)', fontWeight: 500 }}>
+                    {otpInfo}
+                  </div>
+                )}
+                <button type="button" className={styles.resendLink} onClick={handleSendOtp} disabled={loading}>
+                  Resend OTP
+                </button>
               </div>
             )}
 

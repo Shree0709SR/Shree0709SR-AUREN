@@ -15,6 +15,7 @@ export interface ISkillSwap {
   completedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<ISkillSwap>(
@@ -30,6 +31,7 @@ const schema = new Schema<ISkillSwap>(
     status: { type: String, enum: ['active', 'completed', 'cancelled'], default: 'active' },
     completionConfirmedBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     completedAt: { type: Date },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

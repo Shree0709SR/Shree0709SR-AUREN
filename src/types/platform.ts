@@ -173,12 +173,14 @@ export interface PostDTO {
     headline?: string;
     avatar?: string;
     isVerified?: boolean;
+    isDemo?: boolean;
   };
   content: string;
   category: string;
   hashtags: string[];
   externalUrl?: string;
-  visibility: 'public' | 'followers';
+  visibility: 'public' | 'followers' | 'connections';
+  isDemo?: boolean;
   media: Array<{ url: string; mimeType: string; name: string; kind: 'image' | 'video' }>;
   likeCount: number;
   commentCount: number;
@@ -186,6 +188,7 @@ export interface PostDTO {
   isLiked: boolean;
   isSaved: boolean;
   isFollowingAuthor: boolean;
+  isConnectedAuthor?: boolean;
   createdAt: string;
 }
 

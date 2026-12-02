@@ -49,11 +49,12 @@ export function authUserDTO(value: unknown) {
   return {
     ...userSummary(user)!,
     email,
+    phone: user.phone ? String(user.phone) : undefined,
     role,
     swapCredits: Number(user.swapCredits ?? 0),
     profileStrength: Number(user.profileStrength ?? 15),
     isVerified: Boolean(user.isVerified),
-    isDemo: /@demo\.hunar\.in$/i.test(email),
+    isDemo: Boolean(user.isDemo) || /@demo\.hunar\.in$/i.test(email) || /@auren\.demo$/i.test(email),
     contexts,
     onboardingComplete: Boolean(user.onboardingComplete),
     intent: user.intent ? String(user.intent) : undefined,

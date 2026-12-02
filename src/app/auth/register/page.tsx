@@ -23,6 +23,7 @@ export default function RegisterPage() {
   const [form, setForm] = useState({
     name: '',
     email: '',
+    phone: '',
     password: '',
     isAdult: false,
     agreeTerms: false,
@@ -51,7 +52,13 @@ export default function RegisterPage() {
     setLoading(true);
     setStep('loading');
     try {
-      await register({ name: form.name, email: form.email, password: form.password, intent: intent ?? form.intent });
+      await register({
+        name: form.name,
+        email: form.email,
+        phone: form.phone.trim() || undefined,
+        password: form.password,
+        intent: intent ?? form.intent,
+      });
       router.push(ROUTES.onboarding);
     } catch (err) {
       setErrors({ general: errorMessage(err) });
@@ -122,7 +129,13 @@ export default function RegisterPage() {
               </div>
 
               {/* Google sign in */}
-              <button className={styles.googleBtn}>
+              <button
+                type="button"
+                className={styles.googleBtn}
+                onClick={() => {
+                  window.location.href = '/api/auth/google';
+                }}
+              >
                 <svg width="20" height="20" viewBox="0 0 48 48">
                   <path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.9 3 4 11.9 4 23s8.9 20 20 20c11 0 20-8 20-20 0-1.3-.2-2.7-.5-4z"/>
                   <path fill="#34A853" d="M6.3 14.7l7 5.1C15.1 16.5 19.2 14 24 14c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 16.3 3 9.7 7.9 6.3 14.7z"/>
@@ -152,17 +165,30 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" htmlFor="reg-email">Email or mobile number</label>
+                  <label className="form-label" htmlFor="reg-email">Email address</label>
                   <input
                     id="reg-email"
                     type="email"
                     autoComplete="email"
                     className={`form-input ${errors.email ? 'error' : ''}`}
-                    placeholder="priya@example.com or 9876543210"
+                    placeholder="priya@example.com"
                     value={form.email}
                     onChange={e => setField('email', e.target.value)}
                   />
                   {errors.email && <span className="form-error">{errors.email}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="reg-phone">Mobile number (optional, for OTP login)</label>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    className="form-input"
+                    placeholder="+919876543210"
+                    value={form.phone}
+                    onChange={e => setField('phone', e.target.value)}
+                  />
                 </div>
 
                 <div className="form-group">

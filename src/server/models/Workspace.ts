@@ -19,6 +19,7 @@ export interface IWorkspace {
   projectCount: number;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<IWorkspace>(
@@ -35,6 +36,7 @@ const schema = new Schema<IWorkspace>(
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     memberCount: { type: Number, default: 1, min: 0 },
     projectCount: { type: Number, default: 0, min: 0 },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

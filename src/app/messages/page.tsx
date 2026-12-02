@@ -1,172 +1,245 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Search, Edit, Paperclip, Smile, Send, Video, Phone, Info } from 'lucide-react';
-import AppShell from '@/components/layout/AppShell';
-import { mockUsers } from '@/lib/mockData';
-import styles from './page.module.css';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Send, Users, Lock, Sparkles } from 'lucide-react';
+import { AppShell } from '@/components/layout/AppShell';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
+import styles from './messages.module.css';
 
-const conversations = mockUsers.slice(0, 7).map((u, i) => ({
-  id: u.id,
-  user: u,
-  lastMsg: [
-    'That sounds great! When are you free?',
-    'Thanks for the session yesterday 🙏',
-    'Can we schedule a React session?',
-    'I reviewed your design — looks amazing',
-    'The swap request is accepted!',
-    'Happy to teach ML basics. Free this weekend?',
-    'Looking forward to our session on Friday!',
-  ][i],
-  time: ['2m', '15m', '1h', '3h', 'yesterday', 'Mon', 'Mon'][i],
-  unread: [3, 0, 1, 0, 0, 2, 0][i],
-}));
+interface PeerSummary {
+  id: string;
+  name: string;
+  headline?: string;
+  city?: string;
+  avatar?: string;
+  isDemo?: boolean;
+}
+
+interface ConversationSummary {
+  peer: PeerSummary;
+  lastMessage: {
+    id: string;
+    content: string;
+    senderId: string;
+    createdAt: string;
+  } | null;
+  unreadCount: number;
+}
+
+interface MessageItem {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+}
 
 export default function MessagesPage() {
-  const [activeConv, setActiveConv] = useState(conversations[0]);
-  const [search, setSearch] = useState('');
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([
-    { from: 'them', text: 'Hi! Saw you teach React — want to swap for Figma?', time: '2:00 PM' },
-    { from: 'me', text: 'Yes! That would be perfect. I\'ve been wanting to learn Figma.', time: '2:03 PM' },
-    { from: 'them', text: 'Great! I can do 1 hour of Figma basics for 1 hour of React hooks. Sound good?', time: '2:04 PM' },
-    { from: 'me', text: 'Perfect deal. Let\'s do it. When are you free this weekend?', time: '2:05 PM' },
-    { from: 'them', text: 'That sounds great! When are you free?', time: '2:30 PM' },
-  ]);
+  const { user } = useAuth();
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [selectedPeerId, setSelectedPeerId] = useState<string>('');
+  const [messages, setMessages] = useState<MessageItem[]>([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
-  const sendMessage = () => {
-    if (!message.trim()) return;
-    setMessages(m => [...m, { from: 'me', text: message, time: 'just now' }]);
-    setMessage('');
+  const loadConversations = useCallback(async (peerId?: string) => {
+    try {
+      const qs = peerId ? `?peerId=${encodeURIComponent(peerId)}` : '';
+      const res = await apiFetch<{
+        conversations: ConversationSummary[];
+        messages: MessageItem[];
+        selectedPeerId: string | null;
+      }>(`/api/messages${qs}`);
+      const data = res.data;
+
+      setConversations(data.conversations);
+      const nextPeerId = peerId || data.selectedPeerId || data.conversations[0]?.peer.id || '';
+      if (nextPeerId && !peerId) {
+        setSelectedPeerId(nextPeerId);
+        const threadRes = await apiFetch<{
+          conversations: ConversationSummary[];
+          messages: MessageItem[];
+        }>(`/api/messages?peerId=${encodeURIComponent(nextPeerId)}`);
+        setConversations(threadRes.data.conversations);
+        setMessages(threadRes.data.messages);
+      } else {
+        setMessages(data.messages);
+      }
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const initialPeer = params.get('peerId') || undefined;
+    if (initialPeer) setSelectedPeerId(initialPeer);
+    void loadConversations(initialPeer);
+  }, [user, loadConversations]);
+
+  const handleSelectPeer = async (peerId: string) => {
+    setSelectedPeerId(peerId);
+    setError('');
+    await loadConversations(peerId);
   };
+
+  const handleSend = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!input.trim() || !selectedPeerId || sending) return;
+    setSending(true);
+    setError('');
+    try {
+      const res = await apiPost<{ message: MessageItem }>('/api/messages', {
+        recipientId: selectedPeerId,
+        content: input.trim(),
+      });
+      setMessages((prev) => [...prev, res.data.message]);
+      setInput('');
+      void loadConversations(selectedPeerId);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const selectedPeer = conversations.find((c) => c.peer.id === selectedPeerId)?.peer;
 
   return (
     <AppShell>
       <div className={styles.page}>
-        {/* Sidebar */}
         <div className={styles.sidebar}>
-          <div className={styles.sidebarHeader}>
-            <h1 className={styles.sidebarTitle}>Messages</h1>
-            <button className={styles.composeBtn}><Edit size={16} /></button>
+          <div className={styles.sideHeader}>
+            <h1 className={styles.title}>Messages</h1>
+            <span className={styles.badge}>Connections only</span>
           </div>
-          <div className={styles.sidebarSearch}>
-            <Search size={15} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />
-            <input
-              type="search"
-              placeholder="Search messages…"
-              className={styles.sidebarSearchInput}
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
-          <div className={styles.convList}>
-            {conversations
-              .filter(c => !search || c.user.name.toLowerCase().includes(search.toLowerCase()))
-              .map(conv => (
+
+          {loading ? (
+            <div style={{ padding: 16, opacity: 0.7, fontSize: '0.9rem' }}>Loading connections...</div>
+          ) : conversations.length === 0 ? (
+            <div style={{ padding: 16, fontSize: '0.88rem', color: 'var(--text-secondary, #64748b)' }}>
+              <Users size={18} style={{ marginBottom: 6 }} />
+              <p style={{ margin: 0 }}>
+                No mutual connections yet. Following someone lets you see their public/follower posts, while accepted connections unlock direct messaging.
+              </p>
+            </div>
+          ) : (
+            <div className={styles.threadList}>
+              {conversations.map((conv) => (
                 <button
-                  key={conv.id}
-                  className={`${styles.convItem} ${activeConv.id === conv.id ? styles.convActive : ''}`}
-                  onClick={() => setActiveConv(conv)}
+                  key={conv.peer.id}
+                  type="button"
+                  onClick={() => handleSelectPeer(conv.peer.id)}
+                  className={`${styles.threadItem} ${conv.peer.id === selectedPeerId ? styles.active : ''}`}
                 >
-                  <div style={{ position: 'relative', flexShrink: 0 }}>
-                    <div className="avatar avatar-md" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700 }}>
-                      {conv.user.initials}
-                    </div>
-                    {conv.user.online && <div className={styles.convOnline} />}
-                  </div>
-                  <div className={styles.convInfo}>
-                    <div className={styles.convName}>{conv.user.name}</div>
-                    <div className={styles.convLast}>{conv.lastMsg}</div>
-                  </div>
-                  <div className={styles.convMeta}>
-                    <div className={styles.convTime}>{conv.time}</div>
-                    {conv.unread > 0 && (
-                      <div className={styles.convBadge}>{conv.unread}</div>
+                  <div className={styles.avatar}>
+                    {conv.peer.avatar ? (
+                      <img src={conv.peer.avatar} alt={conv.peer.name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                    ) : (
+                      conv.peer.name.slice(0, 2).toUpperCase()
                     )}
                   </div>
+                  <div className={styles.threadInfo}>
+                    <div className={styles.threadName}>
+                      {conv.peer.name}
+                      {conv.peer.isDemo && (
+                        <span style={{ marginLeft: 6, fontSize: '0.7rem', padding: '1px 5px', borderRadius: 6, background: 'rgba(245,158,11,0.16)', color: '#b45309', fontWeight: 700 }}>
+                          ★ DEMO
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.threadPreview}>
+                      {conv.lastMessage ? conv.lastMessage.content : conv.peer.headline || 'Connected on AUREN'}
+                    </div>
+                  </div>
+                  {conv.unreadCount > 0 && (
+                    <span className={styles.unreadDot}>{conv.unreadCount}</span>
+                  )}
                 </button>
               ))}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Chat area */}
         <div className={styles.chatArea}>
-          {/* Chat header */}
-          <div className={styles.chatHeader}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ position: 'relative' }}>
-                <div className="avatar avatar-md" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700 }}>
-                  {activeConv.user.initials}
-                </div>
-                {activeConv.user.online && <div className={styles.convOnline} />}
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--color-text)' }}>{activeConv.user.name}</div>
-                <div style={{ fontSize: '12px', color: activeConv.user.online ? 'var(--color-teal)' : 'var(--color-text-muted)' }}>
-                  {activeConv.user.online ? '● Online' : 'Last seen recently'}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className={styles.headerIcon}><Phone size={18} /></button>
-              <button className={styles.headerIcon}><Video size={18} /></button>
-              <button className={styles.headerIcon}><Info size={18} /></button>
-            </div>
-          </div>
-
-          {/* Swap context banner */}
-          <div className={styles.swapBanner}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ fontSize: '14px' }}>⚡</span>
-              <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                <strong>Active swap:</strong> You teach React · {activeConv.user.name} teaches Figma
-              </span>
-            </div>
-            <button className="btn btn-primary btn-sm">View swap</button>
-          </div>
-
-          {/* Messages */}
-          <div className={styles.messages}>
-            <div className={styles.dateDivider}>Today</div>
-            {messages.map((msg, i) => (
-              <div
-                key={i}
-                className={`${styles.msgRow} ${msg.from === 'me' ? styles.msgRowMe : ''}`}
-              >
-                {msg.from !== 'me' && (
-                  <div className="avatar avatar-sm" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: '11px', flexShrink: 0 }}>
-                    {activeConv.user.initials}
+          {selectedPeer ? (
+            <>
+              <div className={styles.chatHeader}>
+                <div>
+                  <div className={styles.chatName}>
+                    {selectedPeer.name}
+                    {selectedPeer.isDemo && (
+                      <span style={{ marginLeft: 8, fontSize: '0.72rem', padding: '2px 6px', borderRadius: 6, background: 'rgba(245,158,11,0.16)', color: '#b45309', fontWeight: 700 }}>
+                        ★ DEMO
+                      </span>
+                    )}
                   </div>
-                )}
-                <div className={`${styles.msgBubble} ${msg.from === 'me' ? styles.msgBubbleMe : styles.msgBubbleThem}`}>
-                  <span>{msg.text}</span>
+                  <div className={styles.chatSub}>{selectedPeer.headline || 'Mutual Connection'}</div>
                 </div>
-                <span className={styles.msgTime}>{msg.time}</span>
+                <span style={{ fontSize: '0.78rem', opacity: 0.75, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Lock size={13} /> Mutual connection verified
+                </span>
               </div>
-            ))}
-          </div>
 
-          {/* Input */}
-          <div className={styles.inputBar}>
-            <button className={styles.inputIcon}><Paperclip size={18} /></button>
-            <div className={styles.inputWrap}>
-              <input
-                type="text"
-                placeholder="Type a message…"
-                className={styles.input}
-                value={message}
-                onChange={e => setMessage(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && sendMessage()}
-              />
-              <button className={styles.emojiBtn}><Smile size={18} /></button>
+              {error && (
+                <div style={{ padding: '8px 16px', background: 'rgba(239,68,68,0.12)', color: '#dc2626', fontSize: '0.85rem' }}>
+                  {error}
+                </div>
+              )}
+
+              <div className={styles.messageList}>
+                {messages.length === 0 ? (
+                  <div style={{ margin: 'auto', textAlign: 'center', opacity: 0.7, fontSize: '0.9rem' }}>
+                    <Sparkles size={20} style={{ marginBottom: 6 }} />
+                    <div>Start a conversation with {selectedPeer.name}</div>
+                  </div>
+                ) : (
+                  messages.map((m) => {
+                    const isMe = m.senderId === user?.id;
+                    return (
+                      <div key={m.id} className={`${styles.msgRow} ${isMe ? styles.mine : ''}`}>
+                        <div className={styles.bubble}>
+                          <div>{m.content}</div>
+                          <div className={styles.time}>
+                            {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form onSubmit={handleSend} className={styles.inputBar}>
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={`Message ${selectedPeer.name}...`}
+                  className={styles.input}
+                />
+                <button type="submit" className={styles.sendBtn} disabled={sending || !input.trim()}>
+                  <Send size={16} />
+                </button>
+              </form>
+            </>
+          ) : (
+            <div style={{ margin: 'auto', textAlign: 'center', padding: 24, opacity: 0.75 }}>
+              {error ? (
+                <p style={{ color: '#dc2626' }}>{error}</p>
+              ) : (
+                <p>Select a mutual connection from the left to start messaging.</p>
+              )}
             </div>
-            <button
-              className={`${styles.sendBtn} ${message.trim() ? styles.sendBtnActive : ''}`}
-              onClick={sendMessage}
-            >
-              <Send size={18} />
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </AppShell>

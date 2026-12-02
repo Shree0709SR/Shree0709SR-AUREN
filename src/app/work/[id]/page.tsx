@@ -512,7 +512,11 @@ function WorkspaceDetailContent() {
                     {workspace.visibility === 'public' ? <Globe size={11} /> : <Lock size={11} />} {workspace.visibility}
                   </span>
                   {workspace.status === 'archived' && <span className="badge badge-saffron">Archived</span>}
-                  {workspace.role && <span className="badge badge-primary">{workspace.role.replace('_', ' ')}</span>}
+                  {workspace.role && (
+                    <span className="badge badge-primary">
+                      {workspace.role === 'owner' ? 'Foreign' : workspace.role.replace('_', ' ')}
+                    </span>
+                  )}
                 </div>
                 <h1 className={styles.wsName}>{workspace.name}</h1>
                 <p className={styles.wsDesc}>{workspace.description}</p>
@@ -801,7 +805,11 @@ function WorkspaceDetailContent() {
                     </div>
                     <select className="form-input" value={memberRoleFilter} onChange={(e) => setMemberRoleFilter(e.target.value)} style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}>
                       <option value="all">All roles</option>
-                      {WORKSPACE_ROLES.map((r) => <option key={r} value={r}>{r.replace('_', ' ')}</option>)}
+                      {WORKSPACE_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r === 'owner' ? 'Foreign' : r.replace('_', ' ')}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -818,7 +826,7 @@ function WorkspaceDetailContent() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           {m.role === 'owner' ? (
-                            <span className="badge badge-saffron"><Crown size={11} /> Owner</span>
+                            <span className="badge badge-saffron"><Crown size={11} /> Foreign</span>
                           ) : perms?.canManageMembers ? (
                             <>
                               <select
@@ -1115,9 +1123,9 @@ function WorkspaceDetailContent() {
       />
       <ConfirmDialog
         open={Boolean(transferTarget)}
-        title="Transfer Ownership"
-        message={`Make ${transferTarget?.user.name} the Workspace Owner? Your role will change to Workspace Admin.`}
-        confirmLabel="Transfer Ownership"
+        title="Transfer Foreign Role"
+        message={`Make ${transferTarget?.user.name} the Workspace Foreign? Your role will change to Workspace Admin.`}
+        confirmLabel="Transfer Foreign Role"
         busy={confirmBusy}
         onCancel={() => setTransferTarget(null)}
         onConfirm={() => void handleTransferOwnership()}

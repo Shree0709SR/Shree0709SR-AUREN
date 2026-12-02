@@ -29,6 +29,7 @@ export interface ICourse {
   reviewCount: number;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const courseSchema = new Schema<ICourse>(
@@ -58,6 +59,7 @@ const courseSchema = new Schema<ICourse>(
     enrollmentCount: { type: Number, default: 0, min: 0 },
     rating: { type: Number, default: 0, min: 0, max: 5 },
     reviewCount: { type: Number, default: 0, min: 0 },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

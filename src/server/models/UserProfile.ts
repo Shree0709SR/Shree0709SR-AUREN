@@ -35,6 +35,7 @@ export interface IUserProfile {
   isExchangeReady: boolean;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const skillSchema = new Schema<ISkillOffered>(
@@ -80,6 +81,7 @@ const schema = new Schema<IUserProfile>(
     sessionPreferences: { type: String, default: '', trim: true, maxlength: 500 },
     completionScore: { type: Number, default: 0, min: 0, max: 100 },
     isExchangeReady: { type: Boolean, default: false },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );
