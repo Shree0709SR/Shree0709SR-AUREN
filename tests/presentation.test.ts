@@ -77,6 +77,7 @@ async function main() {
   });
   assert.equal(invalidPhone.status, 400, 'Alphabetic phone must be rejected with 400');
 
+  const uniquePhone = `9${String(Date.now()).slice(-9)}`;
   const validPhoneEmail = `growly_reg_${Date.now()}@example.com`;
   const validReg = await jsonReq('/api/auth/register', {
     method: 'POST',
@@ -85,18 +86,18 @@ async function main() {
       name: 'Valid Phone User',
       email: validPhoneEmail,
       countryCode: 'IN',
-      phone: '9876543219',
+      phone: uniquePhone,
       password: 'Password123',
     }),
   });
   assert.equal(validReg.status, 201, 'Valid +91 mobile registration must succeed');
   const regUser = (validReg.json.data as { user: { id: string; phone?: string } }).user;
-  assert.equal(regUser.phone, '+919876543219', 'Indian mobile must normalize to +91 E.164');
+  assert.equal(regUser.phone, `+91${uniquePhone}`, 'Indian mobile must normalize to +91 E.164');
 
   const otpRes = await jsonReq('/api/auth/otp/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: '+91 98765 43219' }),
+    body: JSON.stringify({ identifier: `+91 ${uniquePhone.slice(0, 5)} ${uniquePhone.slice(5)}` }),
   });
   assert.ok(
     otpRes.status === 200 || otpRes.status === 503,
