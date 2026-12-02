@@ -981,7 +981,7 @@ export default function WorkPage() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Initial Owner</label>
+              <label className="form-label">Initial Foreign</label>
               <input type="text" className="form-input" value={`${user.name} (You)`} disabled />
             </div>
           </div>

@@ -7,6 +7,7 @@ import {
   MessageCircle, Send, Share2, UserCheck, UserPlus, Zap,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import { DemoBadge } from '@/components/ui/DemoBadge';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
@@ -34,7 +35,8 @@ export default function HomePage() {
   // Composer state
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('general');
-  const [visibility, setVisibility] = useState<'public' | 'followers'>('public');
+  const [visibility, setVisibility] = useState<'public' | 'followers' | 'connections'>('public');
+  const [feedFilter, setFeedFilter] = useState<string>('latest');
   const [externalUrl, setExternalUrl] = useState('');
   const [hashtags, setHashtags] = useState('');
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
@@ -47,7 +49,7 @@ export default function HomePage() {
     setLoading(true);
     try {
       const [postsRes, netRes] = await Promise.all([
-        apiFetch<{ items: PostDTO[] }>('/api/posts'),
+        apiFetch<{ items: PostDTO[] }>(`/api/posts?filter=${encodeURIComponent(feedFilter)}`),
         apiFetch<{ peopleToConnect: PersonCard[] }>('/api/social/network'),
       ]);
       setPosts(postsRes.data.items);
@@ -57,7 +59,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [feedFilter]);
 
   useEffect(() => {
     void loadFeed();
@@ -208,9 +210,10 @@ export default function HomePage() {
                     <option value="workspace">Workspace Update</option>
                     <option value="achievement">Achievement</option>
                   </select>
-                  <select className="form-input" value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'followers')} style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}>
+                  <select className="form-input" value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'followers' | 'connections')} style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}>
                     <option value="public">Public</option>
                     <option value="followers">Followers only</option>
+                    <option value="connections">Connections only</option>
                   </select>
                 </div>
                 <button type="submit" className="btn btn-primary btn-sm" disabled={posting}>
@@ -220,20 +223,51 @@ export default function HomePage() {
             </form>
           )}
 
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+            {[
+              { id: 'latest', label: 'Latest' },
+              { id: 'popular', label: 'Popular' },
+              { id: 'following', label: 'Following' },
+              { id: 'connections', label: 'Connections' },
+              { id: 'learning', label: 'Learning' },
+              { id: 'webinars', label: 'Webinars' },
+              { id: 'courses', label: 'Courses' },
+              { id: 'updates', label: 'Professional Updates' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`chip ${feedFilter === f.id ? 'chip-active' : ''}`}
+                style={{
+                  cursor: 'pointer',
+                  fontWeight: feedFilter === f.id ? 700 : 500,
+                  background: feedFilter === f.id ? 'var(--color-primary, #3B3F9E)' : undefined,
+                  color: feedFilter === f.id ? '#fff' : undefined,
+                }}
+                onClick={() => setFeedFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
           {loading ? (
             <div className="card" style={{ padding: 40, textAlign: 'center' }}>Loading feed…</div>
           ) : posts.length === 0 ? (
             <div className="card" style={{ padding: 40, textAlign: 'center', fontSize: 13, color: 'var(--color-text-muted)' }}>
-              No posts yet. Be the first to share an update!
+              No posts match this filter yet.
             </div>
           ) : (
             posts.map((post) => (
               <div key={post.id} className="card" style={{ padding: 18 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                   <div>
-                    <Link href={ROUTES.profile(post.author.id)} style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-text)', textDecoration: 'none' }}>
-                      {post.author.name}
-                    </Link>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <Link href={ROUTES.profile(post.author.id)} style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-text)', textDecoration: 'none' }}>
+                        {post.author.name}
+                      </Link>
+                      <DemoBadge show={Boolean(post.isDemo || post.author.isDemo)} />
+                    </div>
                     <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
                       {post.author.headline ?? 'AUREN Member'} · {relativeTime(post.createdAt)} · <span className="badge badge-neutral">{post.visibility}</span>
                     </div>

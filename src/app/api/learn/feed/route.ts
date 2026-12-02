@@ -34,7 +34,11 @@ export async function GET(request: NextRequest) {
         .limit(60)
         .lean(),
       CourseModel.find({ status: 'published' })
-        .sort(sortBy === 'popular' ? { enrollmentCount: -1, rating: -1 } : { createdAt: -1 })
+        .sort(
+          sortBy === 'popular'
+            ? { isFree: -1, enrollmentCount: -1, rating: -1 }
+            : { isFree: -1, price: 1, createdAt: -1 }
+        )
         .limit(60)
         .lean(),
     ]);
@@ -112,6 +116,7 @@ export async function GET(request: NextRequest) {
         isLiked: likedSet.has(id),
         isOrganizer,
         canJoinNow,
+        isDemo: Boolean(ev.isDemo),
         createdAt: ev.createdAt.toISOString(),
       };
     });
@@ -139,6 +144,7 @@ export async function GET(request: NextRequest) {
         reviewCount: c.reviewCount,
         isEnrolled: Boolean(enr),
         progressPercent: enr?.progressPercent ?? 0,
+        isDemo: Boolean(c.isDemo),
         createdAt: c.createdAt.toISOString(),
       };
     });
@@ -167,6 +173,9 @@ export async function GET(request: NextRequest) {
         return true;
       })
       .sort((a, b) => {
+        if (a.kind === 'course' && b.kind === 'course' && a.isFree !== b.isFree) {
+          return a.isFree ? -1 : 1;
+        }
         if (sortBy === 'popular') {
           const aScore = a.kind === 'event' ? a.registrationCount + a.likeCount : a.enrollmentCount;
           const bScore = b.kind === 'event' ? b.registrationCount + b.likeCount : b.enrollmentCount;

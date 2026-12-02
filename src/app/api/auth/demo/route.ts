@@ -9,11 +9,11 @@ import { parseJson, demoLoginSchema } from '@/server/validation';
 
 export const dynamic = 'force-dynamic';
 
-const demoEmails: Record<string, string> = {
-  personal: 'arjun@demo.hunar.in',
-  educator: 'priya@demo.hunar.in',
-  company_admin: 'rahul@agritech.demo.hunar.in',
-  advertiser: 'sunita@edutech.demo.hunar.in',
+const demoEmails: Record<string, string[]> = {
+  personal: [process.env.DEMO_USER_EMAIL || 'presenter@auren.demo', 'arjun@demo.hunar.in'],
+  educator: ['priya@auren.demo', 'priya@demo.hunar.in'],
+  company_admin: ['rahul@auren.demo', 'rahul@agritech.demo.hunar.in'],
+  advertiser: ['innovations@auren.demo', 'sunita@edutech.demo.hunar.in'],
 };
 
 export async function POST(request: NextRequest) {
@@ -21,8 +21,9 @@ export async function POST(request: NextRequest) {
     const { role } = await parseJson(request, demoLoginSchema);
     rateLimit(`demo:${request.headers.get('x-forwarded-for') ?? 'local'}`, 30, 60 * 1000);
     await connectToDatabase();
-    const user = await UserModel.findOne({ email: demoEmails[role] });
-    if (!user) throw errors.notFound('Demo account. Run `npm run seed` first.');
+    const candidates = demoEmails[role] ?? [];
+    const user = await UserModel.findOne({ email: { $in: candidates } }).sort({ isDemo: -1 });
+    if (!user) throw errors.notFound('Demo account not found. Run `npm run seed:demo` first.');
     const response = ok({ user: authUserDTO(user.toObject()) });
     return createSession(response, String(user._id));
   });

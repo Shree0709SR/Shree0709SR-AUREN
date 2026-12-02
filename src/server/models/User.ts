@@ -14,6 +14,9 @@ export interface IUser {
   profileStrength: number;
   onboardingComplete: boolean;
   intent?: string;
+  phone?: string;
+  googleId?: string;
+  isDemo: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +39,9 @@ const schema = new Schema<IUser>(
     profileStrength: { type: Number, default: 15, min: 0, max: 100 },
     onboardingComplete: { type: Boolean, default: false },
     intent: { type: String, trim: true },
+    phone: { type: String, trim: true, unique: true, sparse: true },
+    googleId: { type: String, trim: true, unique: true, sparse: true },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

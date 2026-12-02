@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import BottomNav from '@/components/layout/BottomNav';
 import AIAssistant from '@/components/ui/AIAssistant';
@@ -11,11 +11,43 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-export default function AppShell({ children }: AppShellProps) {
+export function AppShell({ children }: AppShellProps) {
   const [showCreateSheet, setShowCreateSheet] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/demo-config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json?.data?.demoMode) {
+          setDemoMode(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className={styles.shell}>
+      {demoMode && (
+        <div
+          style={{
+            background: 'linear-gradient(90deg, #78350f, #b45309)',
+            color: '#fef3c7',
+            fontSize: '0.76rem',
+            fontWeight: 600,
+            textAlign: 'center',
+            padding: '5px 12px',
+            letterSpacing: '0.02em',
+            zIndex: 60,
+          }}
+        >
+          DEMO ENVIRONMENT — Academic Presentation Mode · External emails &amp; paid charges disabled · Demo records marked ★ DEMO
+        </div>
+      )}
       <TopBar />
       <main className={styles.main}>{children}</main>
       <BottomNav onCreateClick={() => setShowCreateSheet(true)} />
@@ -47,3 +79,5 @@ export default function AppShell({ children }: AppShellProps) {
     </div>
   );
 }
+
+export default AppShell;

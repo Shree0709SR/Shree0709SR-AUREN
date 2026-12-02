@@ -17,6 +17,7 @@ export interface IProject {
   createdBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<IProject>(
@@ -33,6 +34,7 @@ const schema = new Schema<IProject>(
     memberIds: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     progress: { type: Number, default: 0, min: 0, max: 100 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

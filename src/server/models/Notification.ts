@@ -14,6 +14,7 @@ export interface INotification {
   readAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+  isDemo?: boolean;
 }
 
 const schema = new Schema<INotification>(
@@ -27,6 +28,7 @@ const schema = new Schema<INotification>(
     projectId: { type: Schema.Types.ObjectId, ref: 'Project' },
     taskId: { type: Schema.Types.ObjectId, ref: 'Task' },
     readAt: { type: Date },
+    isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );

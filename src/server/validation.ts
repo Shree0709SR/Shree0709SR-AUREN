@@ -20,10 +20,29 @@ const isoDate = z.coerce.date();
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name.').max(120),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+  phone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/, 'Enter a valid mobile number with country code (e.g. +919876543210).').optional().or(z.literal('')),
   password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
   role: userRole.default('personal'),
   intent: z.string().trim().max(120).optional(),
   onboardingComplete: z.boolean().optional(),
+});
+
+export const otpSendSchema = z.object({
+  identifier: z.string().trim().min(3, 'Enter your registered email or mobile number.').max(160),
+});
+
+export const otpVerifySchema = z.object({
+  identifier: z.string().trim().min(3, 'Enter your registered email or mobile number.').max(160),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit OTP.'),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20, 'Invalid reset token.'),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
 });
 
 export const loginSchema = z.object({
@@ -39,6 +58,7 @@ export const profileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   headline: z.string().trim().max(240).optional(),
   city: z.string().trim().max(100).optional(),
+  phone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/).optional().or(z.literal('')),
   avatar: z.string().trim().max(500).optional(),
   intent: z.string().trim().max(120).optional(),
   onboardingComplete: z.boolean().optional(),

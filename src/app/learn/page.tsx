@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
+import { DemoBadge } from '@/components/ui/DemoBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
 import { formatDate } from '@/lib/format';
@@ -62,6 +63,8 @@ interface LearningFeedPayload {
     enrollmentCount?: number;
     level?: string;
     rating?: number;
+    estimatedDuration?: string;
+    isDemo?: boolean;
     myRegistrationStatus?: string | null;
     isEnrolled?: boolean;
     progressPercent?: number;
@@ -269,7 +272,15 @@ export default function LearningDashboardPage() {
                       </span>
                       <span className="chip">{item.category}</span>
                       {item.isWorkshop && <span className="chip">Workshop</span>}
-                      <span className="chip">{item.isFree ? 'Free' : formatPrice(item.price)}</span>
+                      {item.kind === 'course' ? (
+                        <>
+                          {item.level && <span className="chip">{item.level}</span>}
+                          {item.estimatedDuration && <span className="chip">{item.estimatedDuration}</span>}
+                        </>
+                      ) : (
+                        <span className="chip">{item.isFree ? 'Free' : formatPrice(item.price)}</span>
+                      )}
+                      <DemoBadge show={Boolean(item.isDemo)} />
                     </div>
                     {item.myRegistrationStatus && (
                       <span className="badge badge-primary">Reg: {item.myRegistrationStatus}</span>
