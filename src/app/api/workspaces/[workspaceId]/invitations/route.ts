@@ -64,7 +64,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       : await UserModel.findOne({ email: body.email }).lean();
 
     if (!targetUser) {
-      throw errors.notFound('Target AUREN user');
+      throw errors.notFound('Target Growly user');
     }
 
     const existingMember = await WorkspaceMembershipModel.findOne({

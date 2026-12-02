@@ -76,6 +76,7 @@ const profileSchema = z.object({
   languages: z.array(z.string().trim().min(1).max(40)).default([]),
   portfolioLinks: z.array(z.string().trim().max(400)).default([]),
   sessionPreferences: z.string().trim().max(500).default(''),
+  exchangeEnabled: z.boolean().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -104,11 +105,19 @@ export async function GET(request: NextRequest) {
           portfolioLinks: [],
           sessionPreferences: '',
           completionScore: 10,
+          exchangeEnabled: false,
           isExchangeReady: false,
         },
       });
     }
-    return ok({ profile: { ...profile, id: String(profile._id), userId: String(profile.userId) } });
+    return ok({
+      profile: {
+        ...profile,
+        exchangeEnabled: Boolean(profile.exchangeEnabled ?? profile.isExchangeReady),
+        id: String(profile._id),
+        userId: String(profile.userId),
+      },
+    });
   });
 }
 
@@ -119,6 +128,7 @@ export async function PUT(request: NextRequest) {
     await connectToDatabase();
 
     const { score, isExchangeReady } = computeCompletion(body);
+    const exchangeEnabled = body.exchangeEnabled !== undefined ? body.exchangeEnabled && isExchangeReady : isExchangeReady;
     const userObjId = new Types.ObjectId(auth.userId);
 
     const updated = await UserProfileModel.findOneAndUpdate(
@@ -127,10 +137,11 @@ export async function PUT(request: NextRequest) {
         $set: {
           ...body,
           completionScore: score,
+          exchangeEnabled,
           isExchangeReady,
         },
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     ).lean();
 
     await UserModel.updateOne(

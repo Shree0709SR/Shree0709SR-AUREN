@@ -10,6 +10,9 @@ export interface AuthUser {
   name: string;
   email: string;
   phone?: string;
+  phoneCountryCode?: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
   avatar?: string;
   headline?: string;
   city?: string;
@@ -39,6 +42,7 @@ interface AuthContextType {
 export interface RegisterData {
   name: string;
   email: string;
+  countryCode?: string;
   phone?: string;
   password: string;
   intent?: string;

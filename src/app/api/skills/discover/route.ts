@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     const skillFilter = (request.nextUrl.searchParams.get('skill') ?? '').trim().toLowerCase();
 
     const [users, profiles] = await Promise.all([
-      UserModel.find({}).select('name headline city avatar isVerified updatedAt').sort({ updatedAt: -1 }).limit(60).lean(),
+      UserModel.find({}).select('name headline city avatar isVerified isDemo updatedAt').sort({ updatedAt: -1 }).limit(80).lean(),
       UserProfileModel.find({}).lean(),
     ]);
 
@@ -61,25 +61,32 @@ export async function GET(request: NextRequest) {
 
     const people = users
       .filter((u) => !auth || String(u._id) !== auth.userId)
+      .filter((u) => {
+        const p = profileByUser.get(String(u._id));
+        return Boolean(p && p.isExchangeReady && p.exchangeEnabled !== false);
+      })
       .map((u) => {
         const uid = String(u._id);
-        const p = profileByUser.get(uid);
+        const p = profileByUser.get(uid)!;
         return {
           userId: uid,
-          name: p?.displayName || u.name,
-          headline: p?.headline || u.headline || 'AUREN Member',
-          about: p?.about ?? '',
-          currentRole: p?.currentRole ?? '',
-          city: p?.city || u.city || '',
-          skillsOffered: p?.skillsOffered ?? [],
-          skillsWanted: p?.skillsWanted ?? [],
-          learningInterests: p?.learningInterests ?? [],
-          availability: p?.availability ?? [],
-          preferredMethod: p?.preferredMethod ?? 'video',
-          languages: p?.languages ?? ['English'],
-          completionScore: p?.completionScore ?? 20,
-          isExchangeReady: Boolean(p?.isExchangeReady),
+          name: p.displayName || u.name,
+          avatar: u.avatar,
+          headline: p.headline || u.headline || 'Growly Member',
+          about: p.about ?? '',
+          currentRole: p.currentRole ?? '',
+          city: p.city || u.city || '',
+          skillsOffered: p.skillsOffered ?? [],
+          skillsWanted: p.skillsWanted ?? [],
+          learningInterests: p.learningInterests ?? [],
+          availability: p.availability ?? [],
+          preferredMethod: p.preferredMethod ?? 'video',
+          languages: p.languages ?? ['English'],
+          completionScore: p.completionScore ?? 20,
+          exchangeEnabled: Boolean(p.exchangeEnabled ?? p.isExchangeReady),
+          isExchangeReady: Boolean(p.isExchangeReady),
           isVerified: u.isVerified,
+          isDemo: Boolean(u.isDemo),
           isFollowing: followingSet.has(uid),
           connectionStatus: connMap.get(uid) ?? 'none',
         };
@@ -123,7 +130,7 @@ export async function GET(request: NextRequest) {
           reasons.push(`Mutually available on ${sharedDay.day}`);
         }
         if (reasons.length === 0) {
-          reasons.push(p.isExchangeReady ? 'Active exchange-ready profile in your network' : 'Active AUREN professional');
+          reasons.push(p.isExchangeReady ? 'Active exchange-ready profile in your network' : 'Active Growly professional');
         }
         return { person: p, score, reason: reasons.join(' · ') };
       })

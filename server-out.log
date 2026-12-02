@@ -1,9 +1,0 @@
-
-> hunar-app@0.1.0 start
-> next start
-
-▲ Next.js 16.4.6
-- Local:         http://localhost:3000
-- Network:       http://10.74.136.73:3000
-✓ Ready in 1054ms
-✓ Running next.config.ts took 466ms

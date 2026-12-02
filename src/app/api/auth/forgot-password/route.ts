@@ -46,24 +46,18 @@ export async function POST(request: NextRequest) {
 
     const delivery = await sendEmailMessage({
       to: user.email,
-      subject: 'Reset your AUREN password',
-      text: `Reset your AUREN password using this link (valid for 30 minutes): ${resetLink}`,
-      html: `<p>Click the link below to reset your AUREN password (valid for 30 minutes):</p><p><a href="${resetLink}">${resetLink}</a></p>`,
-      demoLink: resetLink,
+      subject: 'Reset your Growly password',
+      text: `Reset your Growly password using this link (valid for 30 minutes): ${resetLink}`,
+      html: `<p>Click the link below to reset your Growly password (valid for 30 minutes):</p><p><a href="${resetLink}">${resetLink}</a></p>`,
     });
 
     if (!delivery.delivered) {
-      throw new ApiError(503, 'SERVICE_UNAVAILABLE', delivery.error || 'Email service is not configured.');
+      throw new ApiError(503, 'PROVIDER_NOT_CONFIGURED', delivery.error || 'Email service is not configured.');
     }
 
     return ok({
       sent: true,
-      mode: delivery.mode,
-      ...(delivery.demoLink ? { demoLink: delivery.demoLink } : {}),
-      message:
-        delivery.mode === 'demo_local'
-          ? 'Demo mode active: Password reset link generated locally.'
-          : 'Password reset instructions have been sent to your registered email.',
+      message: 'Password reset instructions have been sent to your registered email.',
     });
   });
 }

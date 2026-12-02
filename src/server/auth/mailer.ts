@@ -3,21 +3,15 @@ import nodemailer from 'nodemailer';
 export interface DeliveryResult {
   delivered: boolean;
   channel: 'email' | 'sms';
-  mode: 'smtp' | 'twilio' | 'demo_local';
-  demoCode?: string;
-  demoLink?: string;
+  mode: 'smtp' | 'twilio';
   error?: string;
 }
 
-function isDemoMode(): boolean {
-  return process.env.DEMO_MODE === 'true';
-}
-
-function hasSmtpConfig(): boolean {
+export function hasSmtpConfig(): boolean {
   return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
-function hasTwilioConfig(): boolean {
+export function hasTwilioConfig(): boolean {
   return Boolean(
     process.env.TWILIO_ACCOUNT_SID &&
       process.env.TWILIO_AUTH_TOKEN &&
@@ -30,103 +24,103 @@ export async function sendEmailMessage(params: {
   subject: string;
   text: string;
   html: string;
-  demoCode?: string;
-  demoLink?: string;
 }): Promise<DeliveryResult> {
-  if (isDemoMode() && !hasSmtpConfig()) {
-    return {
-      delivered: true,
-      channel: 'email',
-      mode: 'demo_local',
-      demoCode: params.demoCode,
-      demoLink: params.demoLink,
-    };
-  }
-
   if (!hasSmtpConfig()) {
     return {
       delivered: false,
       channel: 'email',
       mode: 'smtp',
       error:
-        'Email delivery is not configured on this server. Set SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM in .env.local.',
+        'Email delivery provider is not configured on this server. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and SMTP_FROM in .env.local.',
     };
   }
 
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: Number(process.env.SMTP_PORT || 587) === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-  });
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT || 587) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
-    to: params.to,
-    subject: params.subject,
-    text: params.text,
-    html: params.html,
-  });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: params.to,
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
+    });
 
-  return { delivered: true, channel: 'email', mode: 'smtp' };
+    return { delivered: true, channel: 'email', mode: 'smtp' };
+  } catch (err) {
+    console.error('[mailer] SMTP send error:', err instanceof Error ? err.message : err);
+    return {
+      delivered: false,
+      channel: 'email',
+      mode: 'smtp',
+      error: 'Unable to deliver email through SMTP provider. Verify SMTP credentials and try again.',
+    };
+  }
 }
 
 export async function sendSmsOtp(params: {
   to: string;
   otp: string;
 }): Promise<DeliveryResult> {
-  if (isDemoMode() && !hasTwilioConfig()) {
-    return {
-      delivered: true,
-      channel: 'sms',
-      mode: 'demo_local',
-      demoCode: params.otp,
-    };
-  }
-
   if (!hasTwilioConfig()) {
     return {
       delivered: false,
       channel: 'sms',
       mode: 'twilio',
       error:
-        'Mobile SMS delivery is not configured on this server. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER in .env.local, or use your registered email for OTP.',
+        'Mobile SMS OTP provider is not configured on this server. Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER in .env.local.',
     };
   }
 
-  const sid = process.env.TWILIO_ACCOUNT_SID!;
-  const token = process.env.TWILIO_AUTH_TOKEN!;
-  const from = process.env.TWILIO_PHONE_NUMBER!;
-  const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`;
+  try {
+    const sid = process.env.TWILIO_ACCOUNT_SID!;
+    const token = process.env.TWILIO_AUTH_TOKEN!;
+    const from = process.env.TWILIO_PHONE_NUMBER!;
+    const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`;
 
-  const form = new URLSearchParams({
-    To: params.to,
-    From: from,
-    Body: `Your AUREN login OTP is ${params.otp}. It expires in 10 minutes.`,
-  });
+    const form = new URLSearchParams({
+      To: params.to,
+      From: from,
+      Body: `Your Growly verification OTP is ${params.otp}. Valid for 10 minutes.`,
+    });
 
-  const auth = Buffer.from(`${sid}:${token}`).toString('base64');
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${auth}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: form.toString(),
-  });
+    const auth = Buffer.from(`${sid}:${token}`).toString('base64');
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: form.toString(),
+    });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => 'SMS provider error');
+    if (!res.ok) {
+      const errText = await res.text().catch(() => 'SMS provider error');
+      console.error('[mailer] Twilio error:', res.status, errText.slice(0, 200));
+      return {
+        delivered: false,
+        channel: 'sms',
+        mode: 'twilio',
+        error: `SMS delivery failed (${res.status}). Check Twilio configuration or number format.`,
+      };
+    }
+
+    return { delivered: true, channel: 'sms', mode: 'twilio' };
+  } catch (err) {
+    console.error('[mailer] Twilio request failed:', err instanceof Error ? err.message : err);
     return {
       delivered: false,
       channel: 'sms',
       mode: 'twilio',
-      error: `Failed to send SMS OTP (${res.status}): ${errText.slice(0, 140)}`,
+      error: 'Network error communicating with SMS provider.',
     };
   }
-
-  return { delivered: true, channel: 'sms', mode: 'twilio' };
 }

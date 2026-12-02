@@ -18,7 +18,7 @@ const timeSlots = [
 ];
 const days = ['Mon Dec 2', 'Tue Dec 3', 'Wed Dec 4', 'Thu Dec 5', 'Fri Dec 6', 'Sat Dec 7', 'Sun Dec 8'];
 const methods = [
-  { id: 'video', icon: <Video size={16} />, label: 'Video call', desc: 'On Hunar — built-in video room' },
+  { id: 'video', icon: <Video size={16} />, label: 'Video call', desc: 'On Growly — built-in video room' },
   { id: 'chat', icon: <MessageSquare size={16} />, label: 'Chat session', desc: 'Text-based session with file sharing' },
 ];
 
@@ -127,7 +127,7 @@ export default function SwapRequestModal({ targetUser, onClose }: Props) {
               {mySkill && theirSkill && (
                 <div className={styles.swapPreview}>
                   <Zap size={14} style={{ color: 'var(--color-saffron)' }} />
-                  <strong>{mySkill}</strong> ↔ <strong>{theirSkill}</strong> · 1 Hunar credit
+                  <strong>{mySkill}</strong> ↔ <strong>{theirSkill}</strong> · 1 Growly credit
                 </div>
               )}
 
@@ -215,7 +215,7 @@ export default function SwapRequestModal({ targetUser, onClose }: Props) {
                   <div className={styles.reviewRow}><span>Time</span><strong>{selectedTime} IST</strong></div>
                   <div className={styles.reviewRow}><span>Duration</span><strong>{duration} minutes</strong></div>
                   <div className={styles.reviewRow}><span>Method</span><strong>{method === 'video' ? '📹 Video call' : '💬 Chat session'}</strong></div>
-                  <div className={styles.reviewRow}><span>Credits</span><strong style={{ color: 'var(--color-teal)' }}>1 Hunar credit</strong></div>
+                  <div className={styles.reviewRow}><span>Credits</span><strong style={{ color: 'var(--color-teal)' }}>1 Growly credit</strong></div>
                 </div>
               </div>
 

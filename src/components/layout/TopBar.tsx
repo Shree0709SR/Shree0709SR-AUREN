@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { ROUTES } from '@/lib/utils';
 import styles from './TopBar.module.css';
 
@@ -50,7 +51,7 @@ export default function TopBar() {
               <circle cx="20" cy="10" r="2.5" fill="#F28C28"/>
             </svg>
           </div>
-          <span className={styles.logoText}>Hunar</span>
+          <span className={styles.logoText}>Growly</span>
         </Link>
 
         {/* Search */}
@@ -156,9 +157,7 @@ export default function TopBar() {
                   onClick={() => setShowProfileMenu(s => !s)}
                   aria-label="Profile menu"
                 >
-                  <div className="avatar avatar-sm" style={{ background: 'var(--color-primary)', color: 'white', fontSize: '12px', fontWeight: 700 }}>
-                    {user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2)}
-                  </div>
+                  <UserAvatar userId={user.id} name={user.name} avatar={user.avatar} size={32} linkToProfile={false} />
                 </button>
                 {showProfileMenu && (
                   <div className={styles.dropdown} style={{ right: 0, minWidth: 220 }}>
@@ -176,7 +175,7 @@ export default function TopBar() {
                     </Link>
                     {user.role === 'personal' && (
                       <Link href={ROUTES.business} className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
-                        <Briefcase size={15} /> Hunar Business
+                        <Briefcase size={15} /> Growly Business
                       </Link>
                     )}
                     <Link href={ROUTES.demo} className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>

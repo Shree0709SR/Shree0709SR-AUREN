@@ -10,11 +10,11 @@ import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
 
 const demoModules = [
-  { id: 'swap', emoji: '🔄', title: 'Hunar Swap', desc: 'See how skill swapping works. Watch a match, request, and session in action.', steps: ['View your match', 'Send swap request', 'Join session room', 'Rate & earn credits'], color: 'primary' },
+  { id: 'swap', emoji: '🔄', title: 'Growly Swap', desc: 'See how skill swapping works. Watch a match, request, and session in action.', steps: ['View your match', 'Send swap request', 'Join session room', 'Rate & earn credits'], color: 'primary' },
   { id: 'talks', emoji: '🎤', title: 'Hunar Talks', desc: 'Explore a live webinar in progress and register for an upcoming one.', steps: ['Browse live events', 'Join a live room', 'Register for upcoming', 'Host your own'], color: 'saffron' },
   { id: 'learn', emoji: '📚', title: 'Hunar Learn', desc: 'Preview a course, watch a free lesson, and track progress.', steps: ['Browse catalogue', 'Watch free lesson', 'Enroll in course', 'Track progress'], color: 'teal' },
-  { id: 'work', emoji: '🏢', title: 'Hunar Work', desc: 'See the Smart Agriculture workspace — tasks, chat, meetings, AI summary.', steps: ['View workspace', 'Explore Kanban board', 'Open project chat', 'Read AI summary'], color: 'primary' },
-  { id: 'business', emoji: '📢', title: 'Hunar Business', desc: 'Preview a live campaign with real analytics as an advertiser.', steps: ['Create campaign', 'Set targeting', 'Review & approve', 'View analytics'], color: 'saffron' },
+  { id: 'work', emoji: '🏢', title: 'Growly Work', desc: 'See the Smart Agriculture workspace — tasks, chat, meetings, AI summary.', steps: ['View workspace', 'Explore Kanban board', 'Open project chat', 'Read AI summary'], color: 'primary' },
+  { id: 'business', emoji: '📢', title: 'Growly Business', desc: 'Preview a live campaign with real analytics as an advertiser.', steps: ['Create campaign', 'Set targeting', 'Review & approve', 'View analytics'], color: 'saffron' },
 ];
 
 const demoAccounts = [
@@ -58,11 +58,11 @@ export default function DemoHubPage() {
             <circle cx="8" cy="18" r="2.5" fill="#3B3F9E"/>
             <circle cx="20" cy="10" r="2.5" fill="#F28C28"/>
           </svg>
-          <span>Hunar</span>
+          <span>Growly</span>
         </Link>
         <span className="badge badge-saffron">Demo Hub</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 10 }}>
-          {user && <Link href={ROUTES.home} className="btn btn-ghost btn-sm">← Back to Hunar</Link>}
+          {user && <Link href={ROUTES.home} className="btn btn-ghost btn-sm">← Back to Growly</Link>}
           <Link href={ROUTES.register} className="btn btn-primary btn-sm">Start for real →</Link>
         </div>
       </nav>
@@ -70,7 +70,7 @@ export default function DemoHubPage() {
       {/* Hero */}
       <div className={styles.hero}>
         <span className="badge badge-neutral" style={{ marginBottom: 16, display: 'inline-flex' }}>🎯 Safe sandbox — no real data</span>
-        <h1 className={styles.heroTitle}>Explore Hunar — risk free</h1>
+        <h1 className={styles.heroTitle}>Explore Growly — risk free</h1>
         <p className={styles.heroDesc}>
           Try every feature with real-looking data. Switch between perspectives. No account needed.
         </p>
@@ -83,7 +83,7 @@ export default function DemoHubPage() {
             <Users size={20} style={{ color: 'var(--color-primary)' }} />
             Switch perspectives instantly
           </h2>
-          <p className={styles.sectionDesc}>Log in as a demo account to see Hunar from a different angle.</p>
+          <p className={styles.sectionDesc}>Log in as a demo account to see Growly from a different angle.</p>
           {demoError && (
             <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 10, background: 'var(--color-red-subtle)', color: 'var(--color-red)', fontSize: 13 }}>
               {demoError}

@@ -102,7 +102,7 @@ export default function AdminPage() {
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
           <Shield size={20} style={{ color: 'var(--color-saffron)' }} />
-          <span>Hunar Admin</span>
+          <span>Growly Admin</span>
         </div>
         <nav className={styles.sidebarNav}>
           {tabs.map(tab => (

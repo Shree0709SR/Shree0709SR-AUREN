@@ -184,7 +184,7 @@ function WorkspaceDetailContent() {
     if (requested) setTab(requested);
   }, [searchParams]);
 
-  // Search AUREN users for invitations
+  // Search Growly users for invitations
   useEffect(() => {
     if (!showInviteModal) return;
     let active = true;
@@ -862,7 +862,7 @@ function WorkspaceDetailContent() {
                   <div className={styles.sectionHead}>
                     <div>
                       <h2>Invitations & Join Requests</h2>
-                      <p>Invite AUREN users, revoke or resend invitations, and review join requests.</p>
+                      <p>Invite Growly users, revoke or resend invitations, and review join requests.</p>
                     </div>
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>
                       <Plus size={14} /> Send Invitation
@@ -1029,7 +1029,7 @@ function WorkspaceDetailContent() {
       <Modal open={showInviteModal} title="Invite Member to Workspace" onClose={() => setShowInviteModal(false)}>
         <form onSubmit={handleSendInvite} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="form-group">
-            <label className="form-label">Search AUREN Users</label>
+            <label className="form-label">Search Growly Users</label>
             <input
               type="text"
               className="form-input"

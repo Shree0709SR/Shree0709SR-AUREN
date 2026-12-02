@@ -71,7 +71,7 @@ export default function OnboardingPage() {
             <circle cx="8" cy="18" r="2.5" fill="#3B3F9E"/>
             <circle cx="20" cy="10" r="2.5" fill="#F28C28"/>
           </svg>
-          <span className={styles.logoText}>Hunar</span>
+          <span className={styles.logoText}>Growly</span>
         </div>
         <div className={styles.progressBar}>
           <div className={styles.progressFill} style={{ width: `${progress}%` }} />
@@ -195,7 +195,7 @@ export default function OnboardingPage() {
               className="btn btn-primary btn-lg"
               onClick={handleNext}
             >
-              {step === 'follow' ? 'Go to Hunar' : 'Continue'}
+              {step === 'follow' ? 'Go to Growly' : 'Continue'}
               <ArrowRight size={18} />
             </button>
             <button className="btn btn-ghost" onClick={handleSkip}>

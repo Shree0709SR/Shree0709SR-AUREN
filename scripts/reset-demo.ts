@@ -8,7 +8,9 @@ function loadEnv() {
     if (!fs.existsSync(envPath)) continue;
     for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
       const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-      if (m && process.env[m[1]] === undefined) {
+      if (!m) continue;
+      const current = process.env[m[1]];
+      if (current === undefined || (m[1] === 'MONGODB_URI' && current.includes('<cluster>'))) {
         process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
       }
     }

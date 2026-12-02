@@ -8,15 +8,15 @@ import '@/styles/globals.css';
 import '@/styles/animations.css';
 
 export const metadata: Metadata = {
-  title: 'Hunar — Share your Hunar. Grow together.',
-  description: 'Hunar is one place to swap skills, learn from live and recorded teaching, work on real projects with teams, and grow a professional identity — all with a single account.',
-  keywords: ['skill swap', 'learning', 'webinars', 'courses', 'mentoring', 'India', 'professional network', 'Hunar'],
-  authors: [{ name: 'Hunar Team' }],
+  title: 'Growly — Swap skills. Learn live. Build together.',
+  description: 'Growly is one place to swap skills, learn from live webinars and courses, work on real projects with teams, and grow a verified professional identity — all with a single account.',
+  keywords: ['skill swap', 'learning', 'webinars', 'courses', 'mentoring', 'India', 'professional network', 'Growly'],
+  authors: [{ name: 'Growly Team' }],
   manifest: '/manifest.json',
-  applicationName: 'Hunar',
+  applicationName: 'Growly',
   appleWebApp: {
     capable: true,
-    title: 'Hunar',
+    title: 'Growly',
     statusBarStyle: 'default',
   },
   icons: {
@@ -24,15 +24,15 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'Hunar — Share your Hunar. Grow together.',
-    description: 'Swap skills, learn live, work in teams — one platform for India\'s learning community.',
+    title: 'Growly — Swap skills. Learn live. Build together.',
+    description: 'Swap skills, learn live, work in teams — one platform for India\'s learning and builder community.',
     type: 'website',
     locale: 'en_IN',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Hunar — Share your Hunar. Grow together.',
-    description: 'Swap skills, learn live, work in teams — one platform for India\'s learning community.',
+    title: 'Growly — Swap skills. Learn live. Build together.',
+    description: 'Swap skills, learn live, work in teams — one platform for India\'s learning and builder community.',
   },
 };
 

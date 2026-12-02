@@ -264,7 +264,7 @@ function HostCenterContent() {
         )}
       </div>
 
-      <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800, marginBottom: 6 }}>AUREN Host Center</h1>
+      <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800, marginBottom: 6 }}>Growly Host Center</h1>
       <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 20 }}>
         Choose one of three dedicated workflows: instant Live Session, scheduled Webinar, or structured Course.
       </p>

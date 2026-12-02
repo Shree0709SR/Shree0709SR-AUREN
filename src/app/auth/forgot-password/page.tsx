@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react';
+import { extractErrorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
@@ -32,18 +33,15 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email: email.trim() }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || 'Could not send reset email.');
+      if (!res.ok || json.success === false) {
+        setError(extractErrorMessage(json, 'Could not send reset email.'));
         return;
       }
       setSentMessage(
-        json.data?.message || 'Password reset link has been sent to your registered email.'
+        extractErrorMessage(json.data?.message, 'Password reset instructions have been sent to your registered email.')
       );
-      if (json.data?.demoLink) {
-        setDemoLink(json.data.demoLink);
-      }
-    } catch {
-      setError('Network error. Please try again.');
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Network error. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -54,7 +52,7 @@ export default function ForgotPasswordPage() {
       <div className={styles.leftPanel}>
         <div className={styles.leftContent}>
           <Link href={ROUTES.landing} className={styles.logoLink}>
-            <span className={styles.logoLabel}>AUREN</span>
+            <span className={styles.logoLabel}>Growly</span>
           </Link>
           <h2 className={styles.leftTitle}>Reset your password securely.</h2>
           <p className={styles.leftSubtitle}>

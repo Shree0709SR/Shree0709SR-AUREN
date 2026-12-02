@@ -148,7 +148,7 @@ export default function LearningDashboardPage() {
           <div>
             <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800 }}>Learning Dashboard</h1>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-              Discover live sessions, webinars, workshops, and structured courses across AUREN.
+              Discover live sessions, webinars, workshops, and structured courses across Growly.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>

@@ -45,7 +45,7 @@ export const NOTIFICATION_TYPES = [
   'swap_session_reminder', 'event_registration', 'event_registration_approved',
   'event_registration_rejected', 'event_registration_waitlisted',
   'event_published', 'course_enrolled', 'course_updated',
-  'post_like', 'post_comment',
+  'post_like', 'post_comment', 'post_shared',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

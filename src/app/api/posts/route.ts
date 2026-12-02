@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
             { visibility: 'public' as const },
             { visibility: 'followers' as const, authorId: { $in: [userObjId, ...followingIds] } },
             { visibility: 'connections' as const, authorId: { $in: [userObjId, ...connectedIds] } },
+            { visibility: 'private' as const, authorId: userObjId },
           ],
         }
       : { visibility: 'public' as const };
@@ -73,10 +74,26 @@ export async function GET(request: NextRequest) {
     const posts = await PostModel.find(filter)
       .populate('authorId', 'name headline avatar isVerified isDemo')
       .sort(sortSpec)
-      .limit(40)
+      .limit(50)
       .lean();
 
-    const postIds = posts.map((p) => p._id);
+    // Prioritize own, followed, and connected posts in default 'latest' view when authenticated
+    const orderedPosts =
+      userObjId && feedFilter === 'latest'
+        ? [...posts].sort((a, b) => {
+            const rank = (p: (typeof posts)[number]) => {
+              const aid = String((p.authorId as unknown as { _id: Types.ObjectId })._id);
+              if (aid === auth!.userId) return 3;
+              if (connectedSet.has(aid) || followingSet.has(aid)) return 2;
+              return 1;
+            };
+            const diff = rank(b) - rank(a);
+            if (diff !== 0) return diff;
+            return b.createdAt.getTime() - a.createdAt.getTime();
+          })
+        : posts;
+
+    const postIds = orderedPosts.map((p) => p._id);
     const [likes, saves] = userObjId && postIds.length
       ? await Promise.all([
           PostLikeModel.find({ userId: userObjId, postId: { $in: postIds } }).select('postId').lean(),
@@ -87,7 +104,7 @@ export async function GET(request: NextRequest) {
     const savedSet = new Set(saves.map((s) => String(s.postId)));
 
     return ok({
-      items: posts.map((p) => {
+      items: orderedPosts.map((p) => {
         const a = p.authorId as unknown as {
           _id: Types.ObjectId;
           name: string;
@@ -107,6 +124,7 @@ export async function GET(request: NextRequest) {
             isVerified: a.isVerified,
             isDemo: Boolean(a.isDemo),
           },
+          title: p.title,
           content: p.content,
           category: p.category,
           hashtags: p.hashtags,
@@ -134,21 +152,31 @@ export async function POST(request: NextRequest) {
     await connectToDatabase();
 
     const contentType = request.headers.get('content-type') || '';
+    let title: string | undefined;
     let content = '';
     let category = 'general';
     let externalUrl: string | undefined;
-    let visibility: 'public' | 'followers' | 'connections' = 'public';
+    let visibility: 'public' | 'followers' | 'connections' | 'private' = 'public';
     let hashtags: string[] = [];
     const media: IPostMediaItem[] = [];
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
+      const rawTitle = String(formData.get('title') ?? '').trim();
+      title = rawTitle || undefined;
       content = String(formData.get('content') ?? '').trim();
       category = String(formData.get('category') ?? 'general').trim() || 'general';
       const rawUrl = String(formData.get('externalUrl') ?? '').trim();
       externalUrl = rawUrl || undefined;
       const rawVis = String(formData.get('visibility') ?? 'public');
-      visibility = rawVis === 'followers' ? 'followers' : rawVis === 'connections' ? 'connections' : 'public';
+      visibility =
+        rawVis === 'followers'
+          ? 'followers'
+          : rawVis === 'connections'
+            ? 'connections'
+            : rawVis === 'private'
+              ? 'private'
+              : 'public';
       const rawTags = String(formData.get('hashtags') ?? '');
       hashtags = rawTags
         .split(/[\s,]+/)
@@ -176,16 +204,25 @@ export async function POST(request: NextRequest) {
       }
     } else {
       const json = (await request.json()) as {
+        title?: string;
         content?: string;
         category?: string;
         externalUrl?: string;
         visibility?: string;
         hashtags?: string[];
       };
+      title = json.title?.trim() || undefined;
       content = String(json.content ?? '').trim();
       category = String(json.category ?? 'general').trim() || 'general';
       externalUrl = json.externalUrl?.trim() || undefined;
-      visibility = json.visibility === 'followers' ? 'followers' : json.visibility === 'connections' ? 'connections' : 'public';
+      visibility =
+        json.visibility === 'followers'
+          ? 'followers'
+          : json.visibility === 'connections'
+            ? 'connections'
+            : json.visibility === 'private'
+              ? 'private'
+              : 'public';
       hashtags = (json.hashtags ?? []).map((t) => t.replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
     }
 
@@ -199,6 +236,7 @@ export async function POST(request: NextRequest) {
 
     const post = await PostModel.create({
       authorId: new Types.ObjectId(auth.userId),
+      ...(title ? { title } : {}),
       content,
       category,
       hashtags,
@@ -211,7 +249,14 @@ export async function POST(request: NextRequest) {
     return ok({
       post: {
         id: String(post._id),
-        author: { id: auth.userId, name: auth.user.name, headline: auth.user.headline, isVerified: auth.user.isVerified },
+        author: {
+          id: auth.userId,
+          name: auth.user.name,
+          headline: auth.user.headline,
+          avatar: auth.user.avatar,
+          isVerified: auth.user.isVerified,
+        },
+        title: post.title,
         content: post.content,
         category: post.category,
         hashtags: post.hashtags,

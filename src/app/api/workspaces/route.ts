@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
     const workspace = await WorkspaceModel.create({
       identifier,
       name: body.name,
-      description: body.description || 'Collaborative workspace on AUREN.',
+      description: body.description || 'Collaborative workspace on Growly.',
       category: body.category,
       purpose: body.purpose,
       visibility: body.visibility,

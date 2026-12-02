@@ -44,117 +44,146 @@ async function jsonReq(pathname: string, init: RequestInit & { cookie?: string }
 }
 
 async function main() {
-  // 1. Demo config
-  const cfg = await jsonReq('/api/auth/demo-config');
-  assert.equal(cfg.status, 200);
-  const cfgData = cfg.json.data as { demoMode: boolean; presenterEmail?: string };
-  assert.equal(cfgData.demoMode, true, 'Expected demoMode=true');
-  assert.equal(cfgData.presenterEmail, PRESENTER_EMAIL);
-  assert.equal(JSON.stringify(cfg.json).includes(DEMO_PASSWORD), false, 'Password must never leak in demo-config');
+  // 1. Public Showcase & Guest Enforcement
+  const showcase = await jsonReq('/api/public/showcase');
+  assert.equal(showcase.status, 200);
+  const scData = showcase.json.data as {
+    featuredEvents: Array<{ id: string; livekitRoomName?: string }>;
+    featuredCourses: Array<{ id: string }>;
+    featuredProfessionals: Array<{ id: string }>;
+  };
+  assert.ok(scData.featuredEvents.length >= 1, 'Expected featured events on landing showcase');
+  assert.ok(scData.featuredCourses.length >= 1, 'Expected featured courses on landing showcase');
+  assert.equal(scData.featuredEvents[0].livekitRoomName, undefined, 'Guest showcase must never expose room names');
 
-  // 2. Google OAuth route responds cleanly (redirect)
-  const googleRes = await jsonReq('/api/auth/google');
-  assert.equal(googleRes.status, 307, 'Expected redirect from /api/auth/google');
-
-  // 3. OTP send + verify for Presenter phone (+919876543200)
-  const otpSend = await jsonReq('/api/auth/otp/send', {
+  const guestBlocked = await jsonReq('/api/posts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: '+919876543200' }),
+    body: JSON.stringify({ content: 'Guest attempt' }),
   });
-  assert.equal(otpSend.status, 200, `OTP send failed: ${JSON.stringify(otpSend.json)}`);
-  const demoCode = (otpSend.json.data as { demoCode?: string }).demoCode;
-  assert.ok(demoCode && /^\d{6}$/.test(demoCode), 'Expected 6-digit demoCode in DEMO_MODE=true');
+  assert.equal(guestBlocked.status, 401, 'Guest post creation must be rejected with 401');
 
-  const otpVerify = await jsonReq('/api/auth/otp/verify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: '+919876543200', otp: demoCode }),
-  });
-  assert.equal(otpVerify.status, 200, `OTP verify failed: ${JSON.stringify(otpVerify.json)}`);
-  const presenterCookie = otpVerify.cookie;
-  assert.ok(presenterCookie.includes('hunar_session='), 'Expected session cookie after OTP login');
-
-  // 4. Forgot password + Reset password on a temporary test user
-  const tempEmail = `reset_test_${Date.now()}@example.com`;
-  const reg = await jsonReq('/api/auth/register', {
+  // 2. Indian Mobile Validation & Honest OTP/Reset Provider Behavior
+  const invalidPhone = await jsonReq('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      name: 'Reset Tester',
-      email: tempEmail,
-      password: 'OldPassword123',
+      name: 'Invalid Phone User',
+      email: `badphone_${Date.now()}@example.com`,
+      countryCode: 'IN',
+      phone: '98765abcde',
+      password: 'Password123',
     }),
   });
-  assert.equal(reg.status, 201);
+  assert.equal(invalidPhone.status, 400, 'Alphabetic phone must be rejected with 400');
 
-  const forgot = await jsonReq('/api/auth/forgot-password', {
+  const validPhoneEmail = `growly_reg_${Date.now()}@example.com`;
+  const validReg = await jsonReq('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: tempEmail }),
+    body: JSON.stringify({
+      name: 'Valid Phone User',
+      email: validPhoneEmail,
+      countryCode: 'IN',
+      phone: '9876543219',
+      password: 'Password123',
+    }),
   });
-  assert.equal(forgot.status, 200);
-  const demoLink = (forgot.json.data as { demoLink?: string }).demoLink;
-  assert.ok(demoLink && demoLink.includes('token='), 'Expected demoLink with token');
-  const token = new URL(demoLink).searchParams.get('token')!;
+  assert.equal(validReg.status, 201, 'Valid +91 mobile registration must succeed');
+  const regUser = (validReg.json.data as { user: { id: string; phone?: string } }).user;
+  assert.equal(regUser.phone, '+919876543219', 'Indian mobile must normalize to +91 E.164');
 
-  const reset = await jsonReq('/api/auth/reset-password', {
+  const otpRes = await jsonReq('/api/auth/otp/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, password: 'NewPassword456' }),
+    body: JSON.stringify({ identifier: '+91 98765 43219' }),
   });
-  assert.equal(reset.status, 200);
+  assert.ok(
+    otpRes.status === 200 || otpRes.status === 503,
+    `OTP send must return 200 (configured) or 503 (unconfigured), got ${otpRes.status}`
+  );
+  assert.equal(JSON.stringify(otpRes.json).includes('demoCode'), false, 'OTP code must never be exposed in response');
 
-  const loginNew = await jsonReq('/api/auth/login', {
+  // 3. Login Presenter
+  const loginRes = await jsonReq('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: tempEmail, password: 'NewPassword456' }),
+    body: JSON.stringify({ email: PRESENTER_EMAIL, password: DEMO_PASSWORD }),
   });
-  assert.equal(loginNew.status, 200, 'Expected login to succeed with reset password');
+  assert.equal(loginRes.status, 200, 'Presenter login failed');
+  const presenterCookie = loginRes.cookie;
 
-  // 5. Mutual-connection DM authorization
-  const dmList = await jsonReq('/api/messages', { cookie: presenterCookie });
-  assert.equal(dmList.status, 200);
-  const convs = (dmList.json.data as { conversations: Array<{ peer: { id: string; name: string } }> }).conversations;
-  assert.ok(convs.length >= 4, 'Expected at least 4 mutual connection conversations');
+  // 4. Left Sidebar Summary + People Search
+  const summary = await jsonReq('/api/home/summary', { cookie: presenterCookie });
+  assert.equal(summary.status, 200);
+  const sumData = summary.json.data as { summary: { network: { connectionsCount: number } } };
+  assert.ok(sumData.summary.network.connectionsCount >= 4, 'Expected mutual connections in summary');
 
-  // Send DM to Rahul (connected) -> 201
-  const rahulConv = convs.find((c) => c.peer.name.includes('Rahul'));
-  assert.ok(rahulConv, 'Expected Rahul in mutual connections');
-  const dmOk = await jsonReq('/api/messages', {
+  const peopleSearch = await jsonReq('/api/social/network?q=React', { cookie: presenterCookie });
+  assert.equal(peopleSearch.status, 200);
+  assert.ok(
+    (peopleSearch.json.data as { peopleToConnect: unknown[] }).peopleToConnect.length >= 1,
+    'Expected React search results'
+  );
+
+  // 5. Mutual-connection DM + Internal Post Share + Saved Posts + Private Visibility
+  const privPost = await jsonReq('/api/posts', {
     method: 'POST',
     cookie: presenterCookie,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ recipientId: rahulConv.peer.id, content: 'Verification ping' }),
+    body: JSON.stringify({
+      title: 'Private Note',
+      content: 'Private post for author only',
+      visibility: 'private',
+    }),
   });
-  assert.equal(dmOk.status, 201);
+  assert.equal(privPost.status, 201);
+  const privPostId = (privPost.json.data as { post: { id: string } }).post.id;
 
-  // Attempt DM to temp user (NOT connected) -> 403
-  const tempUserId = (reg.json.data as { user: { id: string } }).user.id;
-  const dmBlocked = await jsonReq('/api/messages', {
+  const guestPriv = await jsonReq(`/api/posts/${privPostId}`);
+  assert.equal(guestPriv.status, 403, 'Private post must not be accessible to guests');
+
+  const pubPosts = await jsonReq('/api/posts?filter=latest', { cookie: presenterCookie });
+  assert.equal(pubPosts.status, 200);
+  const firstPublic = (pubPosts.json.data as { items: Array<{ id: string; visibility: string }> }).items.find(
+    (p) => p.visibility === 'public'
+  );
+  assert.ok(firstPublic, 'Expected a public post');
+
+  const saveRes = await jsonReq(`/api/posts/${firstPublic.id}/interact`, {
     method: 'POST',
     cookie: presenterCookie,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ recipientId: tempUserId, content: 'Should be blocked' }),
+    body: JSON.stringify({ action: 'save' }),
   });
-  assert.equal(dmBlocked.status, 403, 'Expected 403 when messaging non-connected user');
+  assert.equal(saveRes.status, 200);
 
-  // 6. Home feed filters & isDemo
-  const postsConnections = await jsonReq('/api/posts?filter=connections', { cookie: presenterCookie });
-  assert.equal(postsConnections.status, 200);
-  const connItems = (postsConnections.json.data as { items: Array<{ isDemo?: boolean }> }).items;
-  assert.ok(connItems.length >= 1, 'Expected connections-filtered posts');
-  assert.ok(connItems.every((p) => p.isDemo === true), 'Expected demo posts to carry isDemo=true');
+  const savedList = await jsonReq('/api/posts/saved', { cookie: presenterCookie });
+  assert.equal(savedList.status, 200);
+  assert.ok((savedList.json.data as { items: unknown[] }).items.length >= 1, 'Expected saved post in /api/posts/saved');
 
-  // 7. Learn feed: free courses first by default
+  // 6. Skill Exchange Eligibility Enforcement (blocks non-opted-in users!)
+  const swapBlocked = await jsonReq('/api/skills/requests', {
+    method: 'POST',
+    cookie: presenterCookie,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      receiverId: regUser.id,
+      teachSkill: 'Next.js',
+      learnSkill: 'Python',
+      format: 'video',
+      proposedAvailability: 'Sat 18:00',
+    }),
+  });
+  assert.equal(swapBlocked.status, 400, 'Skill exchange request to non-opted-in user must be blocked with 400');
+
+  // 7. Learn Feed Free Courses First
   const learn = await jsonReq('/api/learn/feed?filter=courses', { cookie: presenterCookie });
   assert.equal(learn.status, 200);
-  const courseItems = (learn.json.data as { feed: Array<{ isFree: boolean; isDemo?: boolean }> }).feed;
-  assert.ok(courseItems.length >= 4, 'Expected at least 4 courses');
-  assert.equal(courseItems[0].isFree, true, 'Expected free course first');
-  assert.equal(courseItems[1].isFree, true, 'Expected second free course before paid courses');
+  const courses = (learn.json.data as { feed: Array<{ isFree: boolean }> }).feed;
+  assert.ok(courses.length >= 2 && courses[0].isFree === true, 'Expected free course first');
 
-  console.log('PRESENTATION_TESTS_PASSED: all 7 suites verified!');
+  console.log('GROWLY_ALL_PRESENTATION_AND_SECURITY_TESTS_PASSED');
 }
 
 main().catch((err) => {

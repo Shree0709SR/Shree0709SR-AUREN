@@ -6,6 +6,7 @@ import { connectToDatabase } from '@/server/db/connection';
 import { errors, handleRoute, ok } from '@/server/http';
 import PostModel from '@/server/models/Post';
 import { PostCommentModel, PostLikeModel, PostReportModel, PostSaveModel } from '@/server/models/PostEngagement';
+import ConnectionModel from '@/server/models/Connection';
 import UserFollowModel from '@/server/models/UserFollow';
 import { notifyUsers } from '@/server/services';
 import { parseJson } from '@/server/validation';
@@ -32,9 +33,24 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (!post) throw errors.notFound('Post');
 
     const userObjId = new Types.ObjectId(auth.userId);
-    if (post.visibility === 'followers' && String(post.authorId) !== auth.userId) {
-      const follows = await UserFollowModel.exists({ followerId: userObjId, followingId: post.authorId });
-      if (!follows) throw errors.forbidden('You do not have access to this followers-only post.');
+    if (String(post.authorId) !== auth.userId) {
+      if (post.visibility === 'private') {
+        throw errors.forbidden('You do not have access to this private post.');
+      }
+      if (post.visibility === 'followers') {
+        const follows = await UserFollowModel.exists({ followerId: userObjId, followingId: post.authorId });
+        if (!follows) throw errors.forbidden('You do not have access to this followers-only post.');
+      }
+      if (post.visibility === 'connections') {
+        const connected = await ConnectionModel.exists({
+          status: 'accepted',
+          $or: [
+            { requesterId: userObjId, recipientId: post.authorId },
+            { requesterId: post.authorId, recipientId: userObjId },
+          ],
+        });
+        if (!connected) throw errors.forbidden('You do not have access to this connections-only post.');
+      }
     }
 
     const body = await parseJson(request, interactSchema);

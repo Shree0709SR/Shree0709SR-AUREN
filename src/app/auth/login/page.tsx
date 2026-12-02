@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, Smartphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { errorMessage } from '@/lib/apiClient';
+import { errorMessage, extractErrorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpInfo, setOtpInfo] = useState('');
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -34,6 +35,12 @@ export default function LoginPage() {
       setErrors({ general: 'Google sign-in could not be completed. Please try again.' });
     }
   }, []);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const t = window.setInterval(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [otpCooldown]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,8 +60,8 @@ export default function LoginPage() {
           body: JSON.stringify({ identifier: form.email.trim(), otp: otp.join('') }),
         });
         const json = await res.json();
-        if (!res.ok) {
-          setErrors({ general: json.error || 'Invalid or expired OTP.' });
+        if (!res.ok || json.success === false) {
+          setErrors({ general: extractErrorMessage(json, 'Invalid or expired OTP.') });
           return;
         }
         await refreshUser();
@@ -64,7 +71,7 @@ export default function LoginPage() {
       await login(form.email, form.password);
       router.push(ROUTES.home);
     } catch (err) {
-      setErrors({ general: errorMessage(err) });
+      setErrors({ general: extractErrorMessage(err) });
     } finally {
       setLoading(false);
     }
@@ -72,6 +79,7 @@ export default function LoginPage() {
 
   const handleSendOtp = async () => {
     if (!form.email) { setErrors({ email: 'Enter your registered email or mobile number.' }); return; }
+    if (otpCooldown > 0) return;
     setErrors({});
     setOtpInfo('');
     setLoading(true);
@@ -82,18 +90,15 @@ export default function LoginPage() {
         body: JSON.stringify({ identifier: form.email }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        setErrors({ general: json.error || 'Could not send OTP.' });
+      if (!res.ok || json.success === false) {
+        setErrors({ general: extractErrorMessage(json, 'Could not send OTP.') });
         return;
       }
       setOtpSent(true);
-      if (json.data?.demoCode) {
-        setOtpInfo(`Demo Mode OTP (local): ${json.data.demoCode}`);
-      } else {
-        setOtpInfo(json.data?.message || 'OTP sent to your registered email or mobile.');
-      }
-    } catch {
-      setErrors({ general: 'Network error while sending OTP.' });
+      setOtpCooldown(Number(json.data?.cooldownSeconds ?? 60));
+      setOtpInfo(extractErrorMessage(json.data?.message, 'OTP sent to your registered email or mobile.'));
+    } catch (err) {
+      setErrors({ general: extractErrorMessage(err, 'Network error while sending OTP.') });
     } finally {
       setLoading(false);
     }
@@ -139,7 +144,7 @@ export default function LoginPage() {
               <circle cx="8" cy="18" r="2.5" fill="white"/>
               <circle cx="20" cy="10" r="2.5" fill="rgba(255,255,255,0.7)"/>
             </svg>
-            <span className={styles.logoLabel}>Hunar</span>
+            <span className={styles.logoLabel}>Growly</span>
           </Link>
           <h2 className={styles.leftTitle}>Welcome back.</h2>
           <p className={styles.leftSubtitle}>
@@ -166,7 +171,7 @@ export default function LoginPage() {
       <div className={styles.rightPanel}>
         <div className={styles.formContainer}>
           <div className={styles.formHeader}>
-            <h1 className={styles.formTitle}>Sign in to Hunar</h1>
+            <h1 className={styles.formTitle}>Sign in to Growly</h1>
             <p className={styles.formSubtitle}>Good to have you back.</p>
           </div>
 
@@ -272,8 +277,8 @@ export default function LoginPage() {
                     {otpInfo}
                   </div>
                 )}
-                <button type="button" className={styles.resendLink} onClick={handleSendOtp} disabled={loading}>
-                  Resend OTP
+                <button type="button" className={styles.resendLink} onClick={handleSendOtp} disabled={loading || otpCooldown > 0}>
+                  {otpCooldown > 0 ? `Resend OTP (${otpCooldown}s)` : 'Resend OTP'}
                 </button>
               </div>
             )}
@@ -322,7 +327,7 @@ export default function LoginPage() {
           </div>
 
           <p className={styles.switchLink}>
-            New to Hunar?{' '}
+            New to Growly?{' '}
             <Link href={ROUTES.register} className={styles.inlineLink}>Create a free account</Link>
           </p>
         </div>

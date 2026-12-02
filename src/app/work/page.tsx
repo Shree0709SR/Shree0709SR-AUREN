@@ -343,7 +343,7 @@ export default function WorkPage() {
           <div className={`${styles.authGate} card`}>
             <FolderKanban size={40} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />
             <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800, marginBottom: 8 }}>
-              Sign in to access AUREN Work
+              Sign in to access Growly Work
             </h1>
             <p style={{ color: 'var(--color-text-muted)', maxWidth: 480, margin: '0 auto 24px', fontSize: 14 }}>
               Create workspaces, manage projects and tasks, collaborate with teams, and track progress in MongoDB.
@@ -384,7 +384,7 @@ export default function WorkPage() {
           <div className={styles.pageHeaderInner}>
             <div>
               <div className={styles.companyBadge}>
-                <Building2 size={15} /> AUREN Workspaces
+                <Building2 size={15} /> Growly Workspaces
                 <span className="badge badge-teal">MongoDB Live</span>
               </div>
               <h1 className={styles.wsName}>Work Dashboard</h1>
@@ -435,28 +435,12 @@ export default function WorkPage() {
           {/* OVERVIEW TAB */}
           {activeTab === 'overview' && (
             <div className={styles.overview}>
-              <div className={styles.statsRow}>
-                {[
-                  { icon: <FolderKanban size={18} style={{ color: 'var(--color-primary)' }} />, label: 'Total Workspaces', value: stats?.totalWorkspaces ?? 0, sub: `${stats?.ownedWorkspaces ?? 0} owned · ${stats?.joinedWorkspaces ?? 0} joined` },
-                  { icon: <Building2 size={18} style={{ color: 'var(--color-teal)' }} />, label: 'Active Projects', value: stats?.activeProjects ?? 0, sub: 'Planning & in progress' },
-                  { icon: <CheckSquare size={18} style={{ color: 'var(--color-saffron)' }} />, label: 'Assigned Tasks', value: stats?.assignedTasks ?? 0, sub: `${stats?.overdueTasks ?? 0} overdue` },
-                  { icon: <Mail size={18} style={{ color: 'var(--color-primary)' }} />, label: 'Pending Inbox', value: (stats?.pendingInvitations ?? 0) + (stats?.pendingJoinRequests ?? 0), sub: `${stats?.pendingInvitations ?? 0} invites · ${stats?.pendingJoinRequests ?? 0} requests` },
-                ].map((s) => (
-                  <div key={s.label} className={`${styles.statCard} card`}>
-                    {s.icon}
-                    <div className={styles.statLabel}>{s.label}</div>
-                    <div className={styles.statValue}>{dashLoading ? '—' : s.value}</div>
-                    <div className={styles.statSub}>{s.sub}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* My & Joined Workspaces Quick Grid */}
+              {/* 1. My Workspaces FIRST */}
               <div className="card" style={{ padding: 'var(--space-5)' }}>
                 <div className={styles.sectionHeader}>
-                  <h3>Your Workspaces</h3>
+                  <h3>My Workspaces</h3>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setActiveTab('workspaces')}>
-                    Browse & Manage →
+                    Browse &amp; Manage →
                   </button>
                 </div>
                 {dashLoading ? (
@@ -474,21 +458,48 @@ export default function WorkPage() {
                       <Link key={ws.id} href={ROUTES.workspace(ws.id)} className={`${styles.wsMiniCard} card card-hoverable`}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                           <span className="badge badge-neutral">{ws.identifier}</span>
-                          <span className="badge badge-teal">{ws.role?.replace('_', ' ')}</span>
+                          <span className="badge badge-teal">
+                            {ws.role === 'owner' ? 'Foreign' : ws.role?.replace('_', ' ')}
+                          </span>
                         </div>
-                        <div style={{ fontWeight: 700, fontSize: 15, marginTop: 8 }}>{ws.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+                          {ws.logoUrl ? (
+                            <img src={ws.logoUrl} alt={ws.name} style={{ width: 28, height: 28, borderRadius: 6, objectFit: 'cover' }} />
+                          ) : (
+                            <Building2 size={20} style={{ color: 'var(--color-primary)' }} />
+                          )}
+                          <div style={{ fontWeight: 700, fontSize: 15 }}>{ws.name}</div>
+                        </div>
                         <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
                           {ws.description.slice(0, 90)}{ws.description.length > 90 ? '…' : ''}
                         </div>
-                        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--color-text-muted)', marginTop: 12 }}>
+                        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--color-text-muted)', marginTop: 12, flexWrap: 'wrap' }}>
                           <span><Users size={11} /> {ws.memberCount} members</span>
                           <span><FolderKanban size={11} /> {ws.projectCount} projects</span>
                           <span>{ws.visibility === 'public' ? <Globe size={11} /> : <Lock size={11} />} {ws.visibility}</span>
+                          <span>Updated {relativeTime(ws.updatedAt)}</span>
                         </div>
                       </Link>
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* 2. Four Metric Cards BELOW My Workspaces */}
+              <div className={styles.statsRow}>
+                {[
+                  { icon: <FolderKanban size={18} style={{ color: 'var(--color-primary)' }} />, label: 'Total Workspaces', value: stats?.totalWorkspaces ?? 0, sub: `${stats?.ownedWorkspaces ?? 0} owned · ${stats?.joinedWorkspaces ?? 0} joined` },
+                  { icon: <Building2 size={18} style={{ color: 'var(--color-teal)' }} />, label: 'Active Projects', value: stats?.activeProjects ?? 0, sub: 'Planning & in progress' },
+                  { icon: <CheckSquare size={18} style={{ color: 'var(--color-saffron)' }} />, label: 'Assigned Tasks', value: stats?.assignedTasks ?? 0, sub: `${stats?.overdueTasks ?? 0} overdue` },
+                  { icon: <Mail size={18} style={{ color: 'var(--color-primary)' }} />, label: 'Pending Inbox', value: (stats?.pendingInvitations ?? 0) + (stats?.pendingJoinRequests ?? 0), sub: `${stats?.pendingInvitations ?? 0} invites · ${stats?.pendingJoinRequests ?? 0} requests` },
+                ].map((s) => (
+                  <div key={s.label} className={`${styles.statCard} card`}>
+                    {s.icon}
+                    <div className={styles.statLabel}>{s.label}</div>
+                    <div className={styles.statValue}>{dashLoading ? '—' : s.value}</div>
+                    <div className={styles.statSub}>{s.sub}</div>
+                  </div>
+                ))}
               </div>
 
               {/* Tasks & Deadlines */}
@@ -926,7 +937,7 @@ export default function WorkPage() {
               minLength={2}
               maxLength={120}
               className="form-input"
-              placeholder="e.g. AUREN Growth Engineering"
+              placeholder="e.g. Growly Growth Engineering"
               value={createForm.name}
               onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
             />

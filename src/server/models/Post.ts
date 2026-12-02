@@ -12,11 +12,12 @@ export interface IPostMediaItem {
 export interface IPost {
   _id: Types.ObjectId;
   authorId: Types.ObjectId;
+  title?: string;
   content: string;
   category: string;
   hashtags: string[];
   externalUrl?: string;
-  visibility: 'public' | 'followers' | 'connections';
+  visibility: 'public' | 'followers' | 'connections' | 'private';
   media: IPostMediaItem[];
   likeCount: number;
   commentCount: number;
@@ -41,11 +42,12 @@ const mediaSchema = new Schema<IPostMediaItem>(
 const schema = new Schema<IPost>(
   {
     authorId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    title: { type: String, trim: true, maxlength: 200 },
     content: { type: String, required: true, trim: true, minlength: 1, maxlength: 8000 },
     category: { type: String, default: 'general', trim: true, maxlength: 60 },
     hashtags: [{ type: String, trim: true, lowercase: true, maxlength: 40 }],
     externalUrl: { type: String, trim: true, maxlength: 500 },
-    visibility: { type: String, enum: ['public', 'followers', 'connections'], default: 'public', index: true },
+    visibility: { type: String, enum: ['public', 'followers', 'connections', 'private'], default: 'public', index: true },
     media: { type: [mediaSchema], default: [] },
     likeCount: { type: Number, default: 0, min: 0 },
     commentCount: { type: Number, default: 0, min: 0 },

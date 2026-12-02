@@ -61,6 +61,7 @@ export interface ILearningEvent {
   registrationCount: number;
   createdAt: Date;
   updatedAt: Date;
+  isFeatured?: boolean;
   isDemo?: boolean;
 }
 
@@ -127,6 +128,7 @@ const schema = new Schema<ILearningEvent>(
     likeCount: { type: Number, default: 0, min: 0 },
     commentCount: { type: Number, default: 0, min: 0 },
     registrationCount: { type: Number, default: 0, min: 0 },
+    isFeatured: { type: Boolean, default: false, index: true },
     isDemo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },

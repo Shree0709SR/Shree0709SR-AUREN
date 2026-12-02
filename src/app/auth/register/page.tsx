@@ -1,28 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, ArrowRight, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, CheckCircle, ShieldCheck } from 'lucide-react';
+import type { CountryCode } from 'libphonenumber-js';
 import { useAuth } from '@/contexts/AuthContext';
-import { errorMessage } from '@/lib/apiClient';
+import { extractErrorMessage } from '@/lib/apiClient';
+import { formatIndianDisplay, SUPPORTED_COUNTRIES, validateMobileNumber } from '@/lib/phone';
 import { intentOptions } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
-type Step = 'account' | 'intent' | 'loading';
+type Step = 'account' | 'intent' | 'verify' | 'loading';
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, refreshUser } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<Step>('account');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [verifyChannel, setVerifyChannel] = useState<'sms' | 'email'>('sms');
+  const [verifyOtp, setVerifyOtp] = useState('');
+  const [verifyInfo, setVerifyInfo] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [verifySent, setVerifySent] = useState(false);
+  const [verifyCooldown, setVerifyCooldown] = useState(0);
 
   const [form, setForm] = useState({
     name: '',
     email: '',
+    countryCode: 'IN' as CountryCode,
     phone: '',
     password: '',
     isAdult: false,
@@ -30,13 +39,23 @@ export default function RegisterPage() {
     intent: '',
   });
 
+  useEffect(() => {
+    if (verifyCooldown <= 0) return;
+    const t = window.setInterval(() => setVerifyCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [verifyCooldown]);
+
   const setField = (key: string, val: string | boolean) =>
     setForm(f => ({ ...f, [key]: val }));
 
   const validateAccount = () => {
     const errs: Record<string, string> = {};
     if (!form.name.trim() || form.name.trim().length < 2) errs.name = 'Please enter your full name.';
-    if (!form.email.includes('@')) errs.email = 'Enter a valid email address.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Enter a valid email address.';
+    const phoneCheck = validateMobileNumber(form.phone, form.countryCode);
+    if (!phoneCheck.valid) {
+      errs.phone = phoneCheck.error || 'Enter a valid mobile number (+91 XXXXX XXXXX).';
+    }
     if (form.password.length < 8) errs.password = 'Password must be at least 8 characters.';
     if (!form.isAdult) errs.isAdult = 'You must confirm you are 18 or older.';
     if (!form.agreeTerms) errs.agreeTerms = 'Please accept the terms to continue.';
@@ -52,17 +71,74 @@ export default function RegisterPage() {
     setLoading(true);
     setStep('loading');
     try {
+      const phoneCheck = validateMobileNumber(form.phone, form.countryCode);
       await register({
-        name: form.name,
-        email: form.email,
-        phone: form.phone.trim() || undefined,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        countryCode: form.countryCode,
+        phone: phoneCheck.e164 || form.phone.trim(),
         password: form.password,
         intent: intent ?? form.intent,
       });
+      setStep('verify');
+    } catch (err) {
+      setErrors({ general: extractErrorMessage(err) });
+      setStep('account');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendVerifyOtp = async () => {
+    if (verifyCooldown > 0) return;
+    setVerifyError('');
+    setVerifyInfo('');
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/verify-contact/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: verifyChannel }),
+      });
+      const json = await res.json();
+      if (!res.ok || json.success === false) {
+        setVerifyError(extractErrorMessage(json, 'Could not send verification code.'));
+        return;
+      }
+      setVerifySent(true);
+      setVerifyCooldown(Number(json.data?.cooldownSeconds ?? 60));
+      setVerifyInfo(extractErrorMessage(json.data?.message, 'Verification code sent.'));
+    } catch (err) {
+      setVerifyError(extractErrorMessage(err, 'Network error while sending verification code.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVerifyError('');
+    if (!/^\d{6}$/.test(verifyOtp.trim())) {
+      setVerifyError('Enter the 6-digit verification code.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/verify-contact/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: verifyChannel, otp: verifyOtp.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok || json.success === false) {
+        setVerifyError(extractErrorMessage(json, 'Verification failed.'));
+        return;
+      }
+      await refreshUser();
       router.push(ROUTES.onboarding);
     } catch (err) {
-      setErrors({ general: errorMessage(err) });
-      setStep('account');
+      setVerifyError(extractErrorMessage(err, 'Network error while verifying code.'));
+    } finally {
       setLoading(false);
     }
   };
@@ -85,9 +161,9 @@ export default function RegisterPage() {
               <circle cx="8" cy="18" r="2.5" fill="white"/>
               <circle cx="20" cy="10" r="2.5" fill="rgba(255,255,255,0.7)"/>
             </svg>
-            <span className={styles.logoLabel}>Hunar</span>
+            <span className={styles.logoLabel}>Growly</span>
           </Link>
-          <h2 className={styles.leftTitle}>Share your Hunar.<br/>Grow together.</h2>
+          <h2 className={styles.leftTitle}>Learn, collaborate,<br/>Grow together.</h2>
           <p className={styles.leftSubtitle}>
             India&apos;s professional platform for skill swaps, live learning and real collaboration.
           </p>
@@ -116,7 +192,7 @@ export default function RegisterPage() {
           {step === 'loading' && (
             <div className={styles.loadingStep}>
               <div className={styles.loadingSpinner} />
-              <p>Setting up your Hunar account…</p>
+              <p>Setting up your Growly account…</p>
             </div>
           )}
 
@@ -179,16 +255,41 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" htmlFor="reg-phone">Mobile number (optional, for OTP login)</label>
-                  <input
-                    id="reg-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    className="form-input"
-                    placeholder="+919876543210"
-                    value={form.phone}
-                    onChange={e => setField('phone', e.target.value)}
-                  />
+                  <label className="form-label" htmlFor="reg-phone">Mobile number</label>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <select
+                      aria-label="Country code"
+                      className="form-input"
+                      style={{ width: 140, flexShrink: 0 }}
+                      value={form.countryCode}
+                      onChange={(e) => setField('countryCode', e.target.value)}
+                    >
+                      {SUPPORTED_COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      id="reg-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      className={`form-input ${errors.phone ? 'error' : ''}`}
+                      placeholder={form.countryCode === 'IN' ? '98765 43210' : 'Mobile number'}
+                      value={form.phone}
+                      onChange={(e) => {
+                        const sanitized = e.target.value.replace(/[^0-9\s-]/g, '');
+                        setField('phone', sanitized);
+                      }}
+                    />
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 4 }}>
+                    {form.countryCode === 'IN'
+                      ? `Format: ${formatIndianDisplay(form.phone || '9876543210')}`
+                      : 'Enter valid national digits without country prefix.'}
+                  </div>
+                  {errors.phone && <span className="form-error">{errors.phone}</span>}
                 </div>
 
                 <div className="form-group">
@@ -261,7 +362,7 @@ export default function RegisterPage() {
                   </div>
                   <span className={styles.stepProgressLabel}>Step 2 of 3</span>
                 </div>
-                <h1 className={styles.formTitle}>What brings you to Hunar?</h1>
+                <h1 className={styles.formTitle}>What brings you to Growly?</h1>
                 <p className={styles.formSubtitle}>This helps us personalise your first experience. You can always change this later.</p>
               </div>
 
@@ -291,6 +392,91 @@ export default function RegisterPage() {
                   {form.intent ? 'Continue' : 'Skip for now'} <ArrowRight size={18} />
                 </button>
               </div>
+            </>
+          )}
+
+          {/* Verification step */}
+          {step === 'verify' && (
+            <>
+              <div className={styles.formHeader}>
+                <div className={styles.stepProgressWrap}>
+                  <div className={styles.stepProgress}>
+                    <div className={styles.stepProgressFill} style={{ width: '100%' }} />
+                  </div>
+                  <span className={styles.stepProgressLabel}>Step 3 of 3</span>
+                </div>
+                <h1 className={styles.formTitle}>Verify your contact</h1>
+                <p className={styles.formSubtitle}>
+                  Verify your registered mobile number or email to mark your Growly account as verified.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${verifyChannel === 'sms' ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => { setVerifyChannel('sms'); setVerifyError(''); setVerifyInfo(''); }}
+                >
+                  Mobile ({validateMobileNumber(form.phone, form.countryCode).formatted || form.phone})
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${verifyChannel === 'email' ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => { setVerifyChannel('email'); setVerifyError(''); setVerifyInfo(''); }}
+                >
+                  Email ({form.email})
+                </button>
+              </div>
+
+              {verifyError && <div className="form-error" style={{ marginBottom: 12 }}>{verifyError}</div>}
+              {verifyInfo && (
+                <div style={{ padding: 10, borderRadius: 8, background: 'rgba(13,148,136,0.1)', color: '#0f766e', fontSize: 13, marginBottom: 12 }}>
+                  <ShieldCheck size={14} style={{ display: 'inline', marginRight: 6 }} />
+                  {verifyInfo}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-outline btn-full"
+                style={{ marginBottom: 14 }}
+                onClick={() => void handleSendVerifyOtp()}
+                disabled={loading || verifyCooldown > 0}
+              >
+                {verifyCooldown > 0
+                  ? `Resend code in ${verifyCooldown}s`
+                  : verifySent
+                    ? 'Resend verification code'
+                    : `Send verification code via ${verifyChannel === 'sms' ? 'SMS' : 'Email'}`}
+              </button>
+
+              <form onSubmit={handleConfirmVerifyOtp} className={styles.formFields}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="verify-otp-input">6-digit verification code</label>
+                  <input
+                    id="verify-otp-input"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    className="form-input"
+                    placeholder="Enter 6-digit OTP"
+                    value={verifyOtp}
+                    onChange={(e) => setVerifyOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={loading || verifyOtp.length !== 6}>
+                  Verify &amp; Continue <ArrowRight size={18} />
+                </button>
+              </form>
+
+              <button
+                type="button"
+                className="btn btn-ghost btn-full btn-sm"
+                style={{ marginTop: 10 }}
+                onClick={() => router.push(ROUTES.onboarding)}
+              >
+                Verify later in Settings →
+              </button>
             </>
           )}
         </div>

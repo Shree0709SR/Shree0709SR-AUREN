@@ -15,7 +15,7 @@ const footerLinks = {
     { label: 'Demo Hub', href: ROUTES.demo },
   ],
   Company: [
-    { label: 'About Hunar', href: '/about' },
+    { label: 'About Growly', href: '/about' },
     { label: 'Blog', href: '/blog' },
     { label: 'Careers', href: '/careers' },
     { label: 'Press', href: '/press' },
@@ -49,9 +49,9 @@ export default function Footer() {
               <circle cx="8" cy="18" r="2.5" fill="#3B3F9E"/>
               <circle cx="20" cy="10" r="2.5" fill="#F28C28"/>
             </svg>
-            <span className={styles.logoText}>Hunar</span>
+            <span className={styles.logoText}>Growly</span>
           </div>
-          <p className={styles.tagline}>Share your Hunar.<br/>Grow together.</p>
+          <p className={styles.tagline}>Learn. Collaborate.<br/>Grow together.</p>
           <div className={styles.social}>
             {['Twitter', 'LinkedIn', 'Instagram', 'YouTube'].map(s => (
               <a key={s} href="#" className={styles.socialLink} aria-label={s}>
@@ -92,7 +92,7 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className={styles.bottom}>
         <div className={styles.bottomInner}>
-          <span>© 2026 Hunar Technologies Pvt. Ltd. · Made with ❤️ in India</span>
+          <span>© 2026 Growly Technologies Pvt. Ltd. · Made with ❤️ in India</span>
           <span className={styles.disclaimer}>
             DPDP Act 2023 Compliant · Your data, your rights
           </span>

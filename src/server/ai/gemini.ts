@@ -43,7 +43,7 @@ class GeminiProvider implements AIProvider {
       throw new ApiError(
         503,
         'AI_NOT_CONFIGURED',
-        'AUREN AI requires GEMINI_API_KEY to be configured on the server (.env.local).',
+        'Growly AI requires GEMINI_API_KEY to be configured on the server (.env.local).',
       );
     }
 
@@ -182,11 +182,11 @@ export async function buildAuthorizedAISystemPrompt(params: {
       sectionContext = 'The user is in the Work Dashboard. Help with project planning, milestones, task breakdown, and team workflows.';
     }
   } else {
-    sectionContext = 'The user is on the AUREN Home feed. Help with learning, skill growth, networking, and platform guidance.';
+    sectionContext = 'The user is on the Growly Home feed. Help with learning, skill growth, networking, and platform guidance.';
   }
 
   return [
-    `You are AUREN AI, a helpful professional learning, skill-exchange, and project collaboration assistant for ${userName}.`,
+    `You are Growly AI, a helpful professional learning, skill-exchange, and project collaboration assistant for ${userName}.`,
     skillSummary,
     sectionContext,
     'Be concise, practical, and accurate. Never invent private user data or claim access to records not provided above.',

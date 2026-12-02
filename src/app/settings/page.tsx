@@ -6,9 +6,11 @@ import {
   Lock, Trash2, Download, ChevronRight, Check, Zap, Gauge
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDataSaver } from '@/contexts/DataSaverContext';
+import { extractErrorMessage } from '@/lib/apiClient';
 import styles from './page.module.css';
 
 const sections = [
@@ -35,10 +37,83 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 }
 
 export default function SettingsPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser, refreshUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { dataSaver, toggleDataSaver } = useDataSaver();
   const [activeSection, setActiveSection] = useState('profile');
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name ?? '',
+    headline: user?.headline ?? '',
+    city: user?.city ?? '',
+  });
+  const [profileMsg, setProfileMsg] = useState('');
+  const [profileErr, setProfileErr] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  React.useEffect(() => {
+    if (user) {
+      setProfileForm({
+        name: user.name ?? '',
+        headline: user.headline ?? '',
+        city: user.city ?? '',
+      });
+    }
+  }, [user]);
+
+  const handleAvatarFileChange = async (file: File | null) => {
+    if (!file) return;
+    setProfileErr('');
+    setProfileMsg('');
+    const fd = new FormData();
+    fd.append('avatar', file);
+    try {
+      const res = await fetch('/api/me/avatar', { method: 'POST', body: fd, credentials: 'same-origin' });
+      const json = await res.json();
+      if (!res.ok || json.success === false) {
+        setProfileErr(extractErrorMessage(json, 'Could not upload photo.'));
+        return;
+      }
+      await refreshUser();
+      setProfileMsg('Profile picture updated!');
+    } catch (err) {
+      setProfileErr(extractErrorMessage(err));
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setProfileErr('');
+    setProfileMsg('');
+    try {
+      const res = await fetch('/api/me/avatar', { method: 'DELETE', credentials: 'same-origin' });
+      const json = await res.json();
+      if (!res.ok || json.success === false) {
+        setProfileErr(extractErrorMessage(json, 'Could not remove photo.'));
+        return;
+      }
+      await refreshUser();
+      setProfileMsg('Profile picture removed.');
+    } catch (err) {
+      setProfileErr(extractErrorMessage(err));
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    setSavingProfile(true);
+    setProfileErr('');
+    setProfileMsg('');
+    try {
+      await updateUser({
+        name: profileForm.name.trim(),
+        headline: profileForm.headline.trim(),
+        city: profileForm.city.trim(),
+      });
+      setProfileMsg('Profile saved!');
+    } catch (err) {
+      setProfileErr(extractErrorMessage(err));
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   // Notification prefs
   const [notifs, setNotifs] = useState({
@@ -93,36 +168,65 @@ export default function SettingsPage() {
                 <h2 className={styles.sectionTitle}>Profile</h2>
                 <div className={styles.card}>
                   <div className={styles.avatarRow}>
-                    <div className="avatar avatar-xl" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 800, fontSize: '28px' }}>
-                      {user?.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() ?? 'YO'}
-                    </div>
+                    <UserAvatar userId={user?.id} name={user?.name} avatar={user?.avatar} size={68} linkToProfile={false} />
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '16px' }}>{user?.name ?? 'Your Name'}</div>
                       <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>{user?.email}</div>
                     </div>
-                    <button className="btn btn-outline btn-sm" style={{ marginLeft: 'auto' }}>Change photo</button>
-                  </div>
-                </div>
-                <div className={styles.card}>
-                  {[
-                    { label: 'Full name', placeholder: user?.name ?? 'Your name', type: 'text' },
-                    { label: 'Headline', placeholder: user?.headline ?? 'e.g. Full-Stack Engineer & Educator', type: 'text' },
-                    { label: 'City', placeholder: user?.city ?? 'e.g. Bangalore', type: 'text' },
-                    { label: 'Website', placeholder: 'https://', type: 'url' },
-                    { label: 'Bio', placeholder: 'Tell people about yourself…', type: 'textarea' },
-                  ].map(field => (
-                    <div key={field.label} className="form-group" style={{ marginBottom: 16 }}>
-                      <label className="form-label">{field.label}</label>
-                      {field.type === 'textarea' ? (
-                        <textarea className="form-input" rows={3} placeholder={field.placeholder} style={{ resize: 'vertical' }} />
-                      ) : (
-                        <input type={field.type} className="form-input" placeholder={field.placeholder} />
+                    <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
+                        Change photo
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          style={{ display: 'none' }}
+                          onChange={(e) => void handleAvatarFileChange(e.target.files?.[0] || null)}
+                        />
+                      </label>
+                      {user?.avatar && (
+                        <button type="button" className="btn btn-ghost btn-sm" style={{ color: '#dc2626' }} onClick={() => void handleRemovePhoto()}>
+                          Remove
+                        </button>
                       )}
                     </div>
-                  ))}
+                  </div>
+                  {profileErr && <div className="form-error" style={{ marginTop: 10 }}>{profileErr}</div>}
+                  {profileMsg && <div style={{ marginTop: 10, fontSize: 13, color: '#0d9488', fontWeight: 600 }}>{profileMsg}</div>}
+                </div>
+                <div className={styles.card}>
+                  <div className="form-group" style={{ marginBottom: 16 }}>
+                    <label className="form-label">Full name</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 16 }}>
+                    <label className="form-label">Headline</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Full-Stack Engineer & Educator"
+                      value={profileForm.headline}
+                      onChange={(e) => setProfileForm((f) => ({ ...f, headline: e.target.value }))}
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 16 }}>
+                    <label className="form-label">City</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Bengaluru"
+                      value={profileForm.city}
+                      onChange={(e) => setProfileForm((f) => ({ ...f, city: e.target.value }))}
+                    />
+                  </div>
                   <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', borderTop: '1px solid var(--color-border)', paddingTop: 16 }}>
-                    <button className="btn btn-ghost">Cancel</button>
-                    <button className="btn btn-primary">Save changes</button>
+                    <button type="button" className="btn btn-primary" disabled={savingProfile} onClick={() => void handleSaveProfile()}>
+                      {savingProfile ? 'Saving…' : 'Save changes'}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -157,7 +261,7 @@ export default function SettingsPage() {
                     { key: 'newFollowers', label: 'New followers', desc: 'When someone follows your profile' },
                     { key: 'courseUpdates', label: 'Course updates', desc: 'New lessons and announcements from enrolled courses' },
                     { key: 'weeklyDigest', label: 'Weekly digest', desc: 'Summary of your activity and top matches' },
-                    { key: 'marketing', label: 'Product updates & tips', desc: 'Occasional tips from the Hunar team' },
+                    { key: 'marketing', label: 'Product updates & tips', desc: 'Occasional tips from the Growly team' },
                   ].map(item => (
                     <div key={item.key} className={styles.settingRow}>
                       <div>
@@ -219,7 +323,7 @@ export default function SettingsPage() {
                 <div className={styles.card}>
                   <h3 className={styles.cardSubtitle}>Data & Privacy</h3>
                   <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: 16, lineHeight: 1.6 }}>
-                    Hunar stores only the data necessary to run the platform. We comply with India&apos;s Digital Personal Data Protection Act (DPDP) 2023. We never sell your data to third parties.
+                    Growly stores only the data necessary to run the platform. We comply with India&apos;s Digital Personal Data Protection Act (DPDP) 2023. We never sell your data to third parties.
                   </p>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <button className="btn btn-outline btn-sm"><Download size={13} /> Download my data</button>
@@ -295,7 +399,7 @@ export default function SettingsPage() {
                     <Zap size={24} style={{ color: 'var(--color-saffron)' }} />
                     <div>
                       <div className={styles.creditsNum}>{user?.swapCredits ?? 8}</div>
-                      <div className={styles.creditsLabel}>Hunar Credits</div>
+                      <div className={styles.creditsLabel}>Growly Credits</div>
                     </div>
                     <button className="btn btn-saffron btn-sm" style={{ marginLeft: 'auto' }}>Top up</button>
                   </div>

@@ -19,7 +19,9 @@ export interface StorageProvider {
 
 /** Local filesystem provider. Swap this implementation for S3/Blob storage in production. */
 class LocalStorageProvider implements StorageProvider {
-  private directory = path.resolve(process.cwd(), process.env.UPLOAD_DIR || './data/uploads');
+  private directory = path.resolve(
+    process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/growly-uploads' : './data/uploads')
+  );
 
   private resolveKey(storageKey: string): string {
     // Only generated keys are ever written; reject anything containing separators.

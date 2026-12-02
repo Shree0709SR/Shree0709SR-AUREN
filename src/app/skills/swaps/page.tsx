@@ -331,7 +331,7 @@ export default function SwapsPage() {
             <div>
               <div className={styles.creditsEarned}>
                 <Award size={20} style={{ color: 'var(--color-saffron)' }} />
-                <strong>You&apos;ve completed {completedSessions.length} swaps</strong> and earned <strong>3 Hunar credits</strong>
+                <strong>You&apos;ve completed {completedSessions.length} swaps</strong> and earned <strong>3 Growly credits</strong>
               </div>
               <h2 className={styles.sectionTitle}>Past sessions</h2>
               <div className={styles.requestList}>

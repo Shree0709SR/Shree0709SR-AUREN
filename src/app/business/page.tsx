@@ -55,7 +55,7 @@ const campaigns = [
 
 const targetingOptions = [
   { label: 'Skills', desc: 'People who teach or want to learn specific skills', example: 'React, Python, Figma' },
-  { label: 'Intent', desc: 'What users came to Hunar to do', example: 'Learn a skill, Swap skills, Find work' },
+  { label: 'Intent', desc: 'What users came to Growly to do', example: 'Learn a skill, Swap skills, Find work' },
   { label: 'City', desc: 'Target specific Indian cities', example: 'Mumbai, Bangalore, Delhi' },
   { label: 'Role', desc: 'Student, Professional, Educator, etc.', example: 'Students, Working professionals' },
   { label: 'Experience level', desc: 'Beginner, Intermediate, Expert', example: 'Beginners seeking courses' },
@@ -80,7 +80,7 @@ export default function BusinessPage() {
               <div className={styles.headerBadge}>
                 <span className="badge badge-primary">📢 Business</span>
               </div>
-              <h1 className={styles.pageTitle}>Hunar Business</h1>
+              <h1 className={styles.pageTitle}>Growly Business</h1>
               <p className={styles.pageSubtitle}>Reach India&apos;s most skilled professionals with clearly labelled ads</p>
             </div>
             <button className="btn btn-primary">
@@ -275,7 +275,7 @@ export default function BusinessPage() {
                   <div className="card" style={{ padding: 16 }}>
                     <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 8 }}>Sponsored · Your Business Name</div>
                     <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: 6, color: 'var(--color-text)' }}>Your ad headline will appear here</div>
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginBottom: 12, lineHeight: 1.5 }}>Your ad description — max 150 characters showing what you&apos;re offering to Hunar&apos;s users.</div>
+                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginBottom: 12, lineHeight: 1.5 }}>Your ad description — max 150 characters showing what you&apos;re offering to Growly&apos;s users.</div>
                     <div className="btn btn-primary btn-sm btn-full">Learn more →</div>
                   </div>
                   <div className={styles.adNotes}>
@@ -293,7 +293,7 @@ export default function BusinessPage() {
             <div>
               <h2 style={{ fontWeight: 700, fontSize: '20px', marginBottom: 8 }}>Audience targeting</h2>
               <p style={{ color: 'var(--color-text-muted)', marginBottom: 24 }}>
-                All targeting uses only Hunar&apos;s own first-party data. No third-party tracking. No retargeting across the web.
+                All targeting uses only Growly&apos;s own first-party data. No third-party tracking. No retargeting across the web.
               </p>
               <div className={styles.targetingGrid}>
                 {targetingOptions.map(t => (
@@ -313,7 +313,7 @@ export default function BusinessPage() {
             <div style={{ maxWidth: 700 }}>
               <h2 style={{ fontWeight: 700, fontSize: '20px', marginBottom: 8 }}>Advertising guidelines</h2>
               <p style={{ color: 'var(--color-text-muted)', marginBottom: 24 }}>
-                Hunar&apos;s ad guidelines exist to protect users from misleading content. All ads are manually reviewed.
+                Growly&apos;s ad guidelines exist to protect users from misleading content. All ads are manually reviewed.
               </p>
               {[
                 { title: 'Always allowed', items: ['Course promotions', 'Job listings', 'Tool and software products', 'Events and webinars', 'Professional services'], color: 'var(--color-teal)', icon: '✓' },

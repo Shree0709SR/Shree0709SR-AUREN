@@ -32,6 +32,7 @@ export interface IUserProfile {
   portfolioLinks: string[];
   sessionPreferences: string;
   completionScore: number;
+  exchangeEnabled?: boolean;
   isExchangeReady: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -80,6 +81,7 @@ const schema = new Schema<IUserProfile>(
     portfolioLinks: [{ type: String, trim: true, maxlength: 400 }],
     sessionPreferences: { type: String, default: '', trim: true, maxlength: 500 },
     completionScore: { type: Number, default: 0, min: 0, max: 100 },
+    exchangeEnabled: { type: Boolean, default: false, index: true },
     isExchangeReady: { type: Boolean, default: false },
     isDemo: { type: Boolean, default: false, index: true },
   },

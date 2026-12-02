@@ -14,7 +14,7 @@ export default function OfflinePage() {
         </div>
         <h1 className={styles.title}>You&apos;re offline</h1>
         <p className={styles.subtitle}>
-          Hunar needs a connection for live swaps and talks. Pages you visited recently are still
+          Growly needs a connection for live swaps and talks. Pages you visited recently are still
           available from your device cache.
         </p>
 

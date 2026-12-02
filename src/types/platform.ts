@@ -175,11 +175,12 @@ export interface PostDTO {
     isVerified?: boolean;
     isDemo?: boolean;
   };
+  title?: string;
   content: string;
   category: string;
   hashtags: string[];
   externalUrl?: string;
-  visibility: 'public' | 'followers' | 'connections';
+  visibility: 'public' | 'followers' | 'connections' | 'private';
   isDemo?: boolean;
   media: Array<{ url: string; mimeType: string; name: string; kind: 'image' | 'video' }>;
   likeCount: number;

@@ -26,7 +26,7 @@ function detectSection(pathname: string | null): { section: AIContextSection; co
 const sectionPrompts: Record<AIContextSection, Array<{ label: string; prompt: string }>> = {
   home: [
     { label: 'Suggest a learning path', prompt: 'Based on my profile, suggest a practical 4-week learning path.' },
-    { label: 'Profile improvement tips', prompt: 'How can I make my AUREN profile stronger for connections and swaps?' },
+    { label: 'Profile improvement tips', prompt: 'How can I make my Growly profile stronger for connections and swaps?' },
   ],
   learning: [
     { label: 'Recommend events & courses', prompt: 'What webinars or courses should I explore next based on my goals?' },
@@ -168,10 +168,10 @@ export default function AIAssistant() {
       <button
         className={`${styles.fab} ${open ? styles.fabOpen : ''}`}
         onClick={() => setOpen((o) => !o)}
-        aria-label="Open AUREN AI Assistant"
+        aria-label="Open Growly AI Assistant"
       >
         {open ? <X size={22} /> : <Sparkles size={22} />}
-        {!open && <span className={styles.fabLabel}>Ask AUREN AI</span>}
+        {!open && <span className={styles.fabLabel}>Ask Growly AI</span>}
       </button>
 
       {open && (
@@ -179,7 +179,7 @@ export default function AIAssistant() {
           <div className={styles.drawerHeader}>
             <div className={styles.drawerTitle}>
               <Sparkles size={18} style={{ color: 'var(--color-saffron)' }} />
-              <span>AUREN AI</span>
+              <span>Growly AI</span>
               <span className="badge badge-saffron">{section}</span>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
@@ -202,7 +202,7 @@ export default function AIAssistant() {
           {!user ? (
             <div className={styles.drawerBody} style={{ textAlign: 'center', paddingTop: 32 }}>
               <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-                Sign in to use the Gemini-powered AUREN AI Assistant and save conversation history.
+                Sign in to use the Gemini-powered Growly AI Assistant and save conversation history.
               </p>
             </div>
           ) : (
@@ -308,7 +308,7 @@ export default function AIAssistant() {
                 <input
                   type="text"
                   className={styles.input}
-                  placeholder={`Ask AUREN AI (${section})…`}
+                  placeholder={`Ask Growly AI (${section})…`}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   disabled={loading}

@@ -37,7 +37,9 @@ function loadEnv() {
     if (!fs.existsSync(envPath)) continue;
     for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
       const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-      if (m && process.env[m[1]] === undefined) {
+      if (!m) continue;
+      const current = process.env[m[1]];
+      if (current === undefined || (m[1] === 'MONGODB_URI' && current.includes('<cluster>'))) {
         process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
       }
     }
@@ -66,7 +68,7 @@ interface DemoAccountSpec {
 const ACCOUNTS: DemoAccountSpec[] = [
   {
     key: 'presenter',
-    name: 'AUREN Presenter',
+    name: 'Growly Presenter',
     email: PRESENTER_EMAIL,
     phone: '+919876543200',
     role: 'personal',
@@ -243,6 +245,8 @@ async function upsertDemoData() {
           city: acc.city,
           avatar: acc.avatar,
           isVerified: true,
+          emailVerified: true,
+          phoneVerified: Boolean(acc.phone),
           swapCredits: acc.key === 'presenter' ? 12 : 8,
           profileStrength: 92,
           onboardingComplete: true,
@@ -273,7 +277,8 @@ async function upsertDemoData() {
           portfolioLinks: ['https://github.com/Shree0709SR-AUREN'],
           sessionPreferences: '60-minute structured screen-share + hands-on review',
           completionScore: 95,
-          isExchangeReady: true,
+          exchangeEnabled: acc.key !== 'neha',
+          isExchangeReady: acc.key !== 'neha',
           isDemo: true,
         },
       },
@@ -841,6 +846,7 @@ async function upsertDemoData() {
           prerequisites: ['Basic JavaScript or Python'],
           agenda: ['Introduction & Architecture', 'Live Walkthrough', 'Q&A'],
           tags: [ev.topic.toLowerCase(), ev.category.toLowerCase()],
+          isFeatured: !ev.isWorkshop,
           isDemo: true,
         },
       },
@@ -954,6 +960,7 @@ async function upsertDemoData() {
           objectives: ['Build production-ready patterns', 'Complete hands-on capstone exercises'],
           prerequisites: ['Basic programming fundamentals'],
           tags: [c.category.toLowerCase()],
+          isFeatured: true,
           isDemo: true,
         },
       },

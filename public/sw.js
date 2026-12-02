@@ -1,8 +1,8 @@
 /* ============================================================
-   Hunar service worker — offline shell + runtime caching
+   Growly service worker — offline shell + runtime caching
    ============================================================ */
 
-const VERSION = 'hunar-v1';
+const VERSION = 'growly-v1';
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGES_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = '/offline';

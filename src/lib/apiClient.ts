@@ -76,8 +76,29 @@ export async function apiDelete<T>(url: string, body?: unknown): Promise<ApiResu
   return apiFetch<T>(url, { method: 'DELETE', body: body === undefined ? undefined : jsonBody(body) });
 }
 
+export function extractErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (!error) return fallback;
+  if (typeof error === 'string') return error.trim() || fallback;
+  if (error instanceof ApiClientError) {
+    return typeof error.info?.message === 'string' && error.info.message.trim()
+      ? error.info.message
+      : fallback;
+  }
+  if (error instanceof Error) {
+    if (error.name === 'TypeError' && /fetch|network/i.test(error.message)) {
+      return 'Network connection failed. Please check your internet and try again.';
+    }
+    return error.message?.trim() || fallback;
+  }
+  if (typeof error === 'object') {
+    const obj = error as Record<string, unknown>;
+    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message;
+    if (obj.error !== undefined) return extractErrorMessage(obj.error, fallback);
+    if (typeof obj.detail === 'string' && obj.detail.trim()) return obj.detail;
+  }
+  return fallback;
+}
+
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiClientError) return error.info.message;
-  if (error instanceof Error) return error.message;
-  return 'Something went wrong. Please try again.';
+  return extractErrorMessage(error);
 }

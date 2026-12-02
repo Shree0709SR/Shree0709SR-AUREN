@@ -42,6 +42,7 @@ interface EventDetailPayload {
     isLiked: boolean;
     isSaved: boolean;
     canJoinNow: boolean;
+    isDemo?: boolean;
   };
   posts: Array<{ id: string; kind: 'question' | 'comment'; body: string; user: { name: string }; createdAt: string }>;
   organizerDashboard: {
@@ -205,6 +206,7 @@ export default function TalkEventDetailPage() {
             kind="learning_event"
             targetId={event.id}
             title={event.title}
+            isDemo={Boolean(event.isDemo)}
             onLeave={() => setInRoom(false)}
             onEndSession={event.isOrganizer ? () => handleStatusChange('ended') : undefined}
           />
@@ -212,6 +214,7 @@ export default function TalkEventDetailPage() {
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
               <span className={`badge ${event.status === 'live' ? 'badge-live' : 'badge-saffron'}`}>{event.status}</span>
+              {event.isDemo && <span className="badge badge-saffron">DEMO SESSION</span>}
               <span className="chip">{event.category}</span>
               <span className="chip">{event.accessType}</span>
               <span className="chip">{event.language}</span>

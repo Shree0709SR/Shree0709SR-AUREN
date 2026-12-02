@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       await notifyUsers([targetUserId], {
         type: 'connection_request',
         title: `Connection request from ${auth.user.name}`,
-        body: `${auth.user.name} wants to connect with you on AUREN.`,
+        body: `${auth.user.name} wants to connect with you on Growly.`,
         href: '/home',
       });
       return ok({ status: 'pending_sent' }, undefined, 201);
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       await notifyUsers([String(existing.requesterId)], {
         type: 'connection_accepted',
         title: `${auth.user.name} accepted your connection`,
-        body: 'You are now connected on AUREN.',
+        body: 'You are now connected on Growly.',
         href: `/skills/${auth.userId}`,
       });
     }

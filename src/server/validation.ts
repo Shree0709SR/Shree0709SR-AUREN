@@ -20,11 +20,21 @@ const isoDate = z.coerce.date();
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name.').max(120),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
-  phone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/, 'Enter a valid mobile number with country code (e.g. +919876543210).').optional().or(z.literal('')),
+  countryCode: z.enum(['IN', 'US', 'GB', 'AE', 'SG', 'AU']).default('IN'),
+  phone: z.string().trim().max(24).optional().or(z.literal('')),
   password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
   role: userRole.default('personal'),
   intent: z.string().trim().max(120).optional(),
   onboardingComplete: z.boolean().optional(),
+});
+
+export const verifyContactSendSchema = z.object({
+  channel: z.enum(['email', 'sms']),
+});
+
+export const verifyContactConfirmSchema = z.object({
+  channel: z.enum(['email', 'sms']),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit verification code.'),
 });
 
 export const otpSendSchema = z.object({

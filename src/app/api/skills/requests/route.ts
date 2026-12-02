@@ -31,17 +31,28 @@ export async function POST(request: NextRequest) {
       throw errors.badRequest('You cannot send a skill-exchange request to yourself.');
     }
 
-    const senderProfile = await UserProfileModel.findOne({ userId: new Types.ObjectId(auth.userId) }).lean();
-    if (!senderProfile || !senderProfile.isExchangeReady) {
+    const [senderProfile, receiver, receiverProfile] = await Promise.all([
+      UserProfileModel.findOne({ userId: new Types.ObjectId(auth.userId) }).lean(),
+      UserModel.findById(body.receiverId).lean(),
+      UserProfileModel.findOne({ userId: new Types.ObjectId(body.receiverId) }).lean(),
+    ]);
+
+    if (!senderProfile || !senderProfile.isExchangeReady || senderProfile.exchangeEnabled === false) {
       throw new ApiError(
         400,
         'PROFILE_INCOMPLETE',
-        'Complete your Skills Profile (headline, about, role, skills offered/wanted, availability, languages) before sending an exchange request.',
+        'Enable Skill Exchange and complete your Skills Profile before sending an exchange request.',
       );
     }
 
-    const receiver = await UserModel.findById(body.receiverId).lean();
     if (!receiver) throw errors.notFound('Target user');
+    if (!receiverProfile || !receiverProfile.isExchangeReady || receiverProfile.exchangeEnabled === false) {
+      throw new ApiError(
+        400,
+        'RECEIVER_NOT_OPTED_IN',
+        'This user has not opted into Skill Exchange or completed their skill exchange profile.',
+      );
+    }
 
     const dup = await SkillExchangeRequestModel.findOne({
       senderId: new Types.ObjectId(auth.userId),

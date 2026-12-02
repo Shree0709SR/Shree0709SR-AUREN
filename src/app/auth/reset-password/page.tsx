@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
+import { extractErrorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
@@ -42,14 +43,14 @@ function ResetPasswordForm() {
         body: JSON.stringify({ token, password }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || 'Failed to reset password.');
+      if (!res.ok || json.success === false) {
+        setError(extractErrorMessage(json, 'Failed to reset password.'));
         return;
       }
       setDone(true);
       setTimeout(() => router.push(ROUTES.login), 1500);
-    } catch {
-      setError('Network error. Please try again.');
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Network error. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -63,7 +64,7 @@ function ResetPasswordForm() {
 
       <div className={styles.formHeader}>
         <h1 className={styles.formTitle}>Create new password</h1>
-        <p className={styles.formSubtitle}>Choose a strong password for your AUREN account.</p>
+        <p className={styles.formSubtitle}>Choose a strong password for your Growly account.</p>
       </div>
 
       {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}
@@ -117,10 +118,10 @@ export default function ResetPasswordPage() {
       <div className={styles.leftPanel}>
         <div className={styles.leftContent}>
           <Link href={ROUTES.landing} className={styles.logoLink}>
-            <span className={styles.logoLabel}>AUREN</span>
+            <span className={styles.logoLabel}>Growly</span>
           </Link>
           <h2 className={styles.leftTitle}>Almost back in.</h2>
-          <p className={styles.leftSubtitle}>Set your new password to resume collaborating and learning on AUREN.</p>
+          <p className={styles.leftSubtitle}>Set your new password to resume collaborating and learning on Growly.</p>
         </div>
         <div className={styles.leftBgPattern} />
       </div>

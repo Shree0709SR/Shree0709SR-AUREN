@@ -4,8 +4,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Search, Sparkles, UserCheck, UserPlus, X, Zap } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import { DemoBadge } from '@/components/ui/DemoBadge';
 import Modal from '@/components/ui/Modal';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/utils';
@@ -13,14 +15,19 @@ import { ROUTES } from '@/lib/utils';
 interface DiscoverPerson {
   userId: string;
   name: string;
+  avatar?: string;
   headline: string;
+  about?: string;
   currentRole: string;
   city: string;
   skillsOffered: Array<{ name: string; proficiency: string }>;
   skillsWanted: string[];
+  availability?: Array<{ day: string; startTime: string; endTime: string }>;
   preferredMethod: string;
   completionScore: number;
+  exchangeEnabled?: boolean;
   isExchangeReady: boolean;
+  isDemo?: boolean;
   isFollowing: boolean;
   connectionStatus: string;
 }
@@ -84,6 +91,7 @@ export default function SkillsPage() {
     availabilityStart: '18:00',
     availabilityEnd: '20:00',
     preferredMethod: 'video' as 'video' | 'chat' | 'hybrid',
+    exchangeEnabled: true,
   });
 
   // Exchange request modal
@@ -135,6 +143,7 @@ export default function SkillsPage() {
         skillsOfferedText: offered,
         skillsWantedText: wanted,
         languagesText: langs,
+        exchangeEnabled: Boolean(p.exchangeEnabled ?? p.isExchangeReady ?? true),
       }));
     } catch {
       // use defaults
@@ -169,6 +178,7 @@ export default function SkillsPage() {
           languages,
           availability: [{ day: profileForm.availabilityDay, startTime: profileForm.availabilityStart, endTime: profileForm.availabilityEnd }],
           preferredMethod: profileForm.preferredMethod,
+          exchangeEnabled: profileForm.exchangeEnabled,
         }),
       });
       setShowProfileModal(false);
@@ -323,20 +333,52 @@ export default function SkillsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
                 {(data?.people ?? []).map((p) => (
                   <div key={p.userId} className="card card-hoverable" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <strong style={{ fontSize: 15 }}>{p.name}</strong>
-                        {p.isExchangeReady && <span className="badge badge-teal">Exchange Ready</span>}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <UserAvatar userId={p.userId} name={p.name} avatar={p.avatar} size={42} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Link href={ROUTES.profile(p.userId)} style={{ fontWeight: 700, fontSize: 15, color: 'inherit', textDecoration: 'none' }}>{p.name}</Link>
+                          <DemoBadge show={Boolean(p.isDemo)} />
+                          {p.isExchangeReady && p.exchangeEnabled !== false && <span className="badge badge-teal">Exchange Ready</span>}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{p.headline}</div>
+                        <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                          {[p.currentRole, p.city, p.preferredMethod ? `Format: ${p.preferredMethod}` : ''].filter(Boolean).join(' · ')}
+                        </div>
                       </div>
-                      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{p.headline}</div>
-                      {p.city && <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>{p.city}</div>}
                     </div>
 
-                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                      {p.skillsOffered.slice(0, 3).map((s) => (
-                        <span key={s.name} className="chip" style={{ fontSize: 11 }}>{s.name}</span>
-                      ))}
+                    {p.about && (
+                      <p style={{ fontSize: 12.5, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                        {p.about.slice(0, 110)}{p.about.length > 110 ? '…' : ''}
+                      </p>
+                    )}
+
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 4 }}>Teaches</div>
+                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                        {p.skillsOffered.slice(0, 3).map((s) => (
+                          <span key={s.name} className="chip" style={{ fontSize: 11 }}>{s.name} ({s.proficiency})</span>
+                        ))}
+                      </div>
                     </div>
+
+                    {p.skillsWanted.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 4 }}>Wants to learn</div>
+                        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                          {p.skillsWanted.slice(0, 3).map((w) => (
+                            <span key={w} className="chip" style={{ fontSize: 11, background: 'rgba(242,140,40,0.12)' }}>{w}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {p.availability && p.availability.length > 0 && (
+                      <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
+                        Available: {p.availability.map((a) => `${a.day} ${a.startTime}-${a.endTime}`).join(', ')}
+                      </div>
+                    )}
 
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
                       <Link href={ROUTES.profile(p.userId)} className="btn btn-outline btn-sm">Profile</Link>
@@ -353,16 +395,18 @@ export default function SkillsPage() {
                           >
                             {p.connectionStatus === 'connected' ? <><UserCheck size={12} /> Connected</> : p.connectionStatus === 'pending_sent' ? 'Pending' : <><UserPlus size={12} /> Connect</>}
                           </button>
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            onClick={() => {
-                              setExchangeTarget(p);
-                              setReqForm((f) => ({ ...f, learnSkill: p.skillsOffered[0]?.name ?? '' }));
-                            }}
-                          >
-                            <Zap size={12} /> Request Exchange
-                          </button>
+                          {p.isExchangeReady && p.exchangeEnabled !== false && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => {
+                                setExchangeTarget(p);
+                                setReqForm((f) => ({ ...f, learnSkill: p.skillsOffered[0]?.name ?? '' }));
+                              }}
+                            >
+                              <Zap size={12} /> Request Exchange
+                            </button>
+                          )}
                         </>
                       )}
                     </div>
@@ -412,6 +456,16 @@ export default function SkillsPage() {
               <option value="hybrid">Hybrid</option>
             </select>
           </div>
+          <label className="form-checkbox">
+            <input
+              type="checkbox"
+              checked={profileForm.exchangeEnabled}
+              onChange={(e) => setProfileForm((f) => ({ ...f, exchangeEnabled: e.target.checked }))}
+            />
+            <span style={{ fontSize: 13 }}>
+              Opt in to Skill Exchange discovery &amp; recommendations (only complete profiles appear)
+            </span>
+          </label>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowProfileModal(false)}>Cancel</button>
             <button type="submit" className="btn btn-primary btn-sm">Save Profile</button>

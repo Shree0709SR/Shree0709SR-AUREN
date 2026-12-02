@@ -103,6 +103,7 @@ const patchEventSchema = z.object({
   status: z.enum(['draft', 'scheduled', 'published', 'live', 'ended']).optional(),
   title: z.string().trim().min(3).max(200).optional(),
   description: z.string().trim().min(10).max(8000).optional(),
+  isFeatured: z.boolean().optional(),
 });
 
 export async function PATCH(request: NextRequest, { params }: Params) {
@@ -114,16 +115,26 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const event = await LearningEventModel.findById(eventId);
     if (!event) throw errors.notFound('Event');
-    if (String(event.organizer.userId) !== auth.userId) {
-      throw errors.forbidden('Only the organizer can update this event.');
+    const isOrganizer = String(event.organizer.userId) === auth.userId;
+    const isModerator = auth.user.role === 'company_admin';
+    if (!isOrganizer && !isModerator) {
+      throw errors.forbidden('Only the organizer or moderator can update this event.');
     }
 
     const body = await parseJson(request, patchEventSchema);
-    if (body.status) event.status = body.status;
-    if (body.title) event.title = body.title;
-    if (body.description) event.description = body.description;
+    if (body.status && isOrganizer) event.status = body.status;
+    if (body.title && isOrganizer) event.title = body.title;
+    if (body.description && isOrganizer) event.description = body.description;
+    if (typeof body.isFeatured === 'boolean') {
+      event.isFeatured = body.isFeatured && event.accessType === 'public';
+    }
     await event.save();
 
-    return ok({ id: String(event._id), status: event.status, title: event.title });
+    return ok({
+      id: String(event._id),
+      status: event.status,
+      title: event.title,
+      isFeatured: Boolean(event.isFeatured),
+    });
   });
 }

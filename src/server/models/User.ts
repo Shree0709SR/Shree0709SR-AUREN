@@ -15,6 +15,9 @@ export interface IUser {
   onboardingComplete: boolean;
   intent?: string;
   phone?: string;
+  phoneCountryCode?: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
   googleId?: string;
   isDemo: boolean;
   createdAt: Date;
@@ -40,6 +43,9 @@ const schema = new Schema<IUser>(
     onboardingComplete: { type: Boolean, default: false },
     intent: { type: String, trim: true },
     phone: { type: String, trim: true, unique: true, sparse: true },
+    phoneCountryCode: { type: String, trim: true, default: 'IN' },
+    emailVerified: { type: Boolean, default: false },
+    phoneVerified: { type: Boolean, default: false },
     googleId: { type: String, trim: true, unique: true, sparse: true },
     isDemo: { type: Boolean, default: false, index: true },
   },

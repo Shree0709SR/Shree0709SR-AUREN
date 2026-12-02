@@ -157,7 +157,7 @@ export default function MessagesPage() {
                       )}
                     </div>
                     <div className={styles.threadPreview}>
-                      {conv.lastMessage ? conv.lastMessage.content : conv.peer.headline || 'Connected on AUREN'}
+                      {conv.lastMessage ? conv.lastMessage.content : conv.peer.headline || 'Connected on Growly'}
                     </div>
                   </div>
                   {conv.unreadCount > 0 && (

@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: growly-platform
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_USER_EMAIL
+        value: presenter@auren.demo
+      - key: DEMO_USER_PASSWORD
+        sync: false
