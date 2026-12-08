@@ -6,16 +6,26 @@ import { connectToDatabase } from '@/server/db/connection';
 import { errors, handleRoute, ok } from '@/server/http';
 import { EventRegistrationModel } from '@/server/models/EventRegistration';
 import LearningEventModel from '@/server/models/LearningEvent';
+import MeetingModel from '@/server/models/Meeting';
 import SwapSessionModel from '@/server/models/SwapSession';
+import WorkspaceMembershipModel from '@/server/models/WorkspaceMembership';
 import { parseJson } from '@/server/validation';
 import { mintLiveKitToken } from '@/server/video/livekit';
 
 export const dynamic = 'force-dynamic';
 
 const tokenReqSchema = z.object({
-  kind: z.enum(['learning_event', 'swap_session']),
+  kind: z.enum(['learning_event', 'swap_session', 'workspace_meeting']),
   targetId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid target ID.'),
 });
+
+function hasLiveKitConfig(): boolean {
+  return Boolean(
+    process.env.LIVEKIT_URL?.trim() &&
+      process.env.LIVEKIT_API_KEY?.trim() &&
+      process.env.LIVEKIT_API_SECRET?.trim()
+  );
+}
 
 const EARLY_JOIN_MS = 5 * 60 * 1000;
 
@@ -59,7 +69,18 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const { token, serverUrl } = await mintLiveKitToken({
+      if (!hasLiveKitConfig()) {
+        return ok({
+          mode: 'webrtc_p2p' as const,
+          roomName: event.livekitRoomName,
+          isHost: isOrganizer,
+          userId: auth.userId,
+          userName: auth.user.name,
+          moderation: event.moderation,
+        });
+      }
+
+    const { token, serverUrl } = await mintLiveKitToken({
         roomName: event.livekitRoomName,
         participantIdentity: auth.userId,
         participantName: auth.user.name,
@@ -69,11 +90,61 @@ export async function POST(request: NextRequest) {
       });
 
       return ok({
+        mode: 'livekit' as const,
         token,
         serverUrl,
         roomName: event.livekitRoomName,
         isHost: isOrganizer,
+        userId: auth.userId,
+        userName: auth.user.name,
         moderation: event.moderation,
+      });
+    }
+
+    if (kind === 'workspace_meeting') {
+      const meeting = await MeetingModel.findById(targetId).lean();
+      if (!meeting) throw errors.notFound('Workspace meeting');
+      const membership = await WorkspaceMembershipModel.findOne({
+        workspaceId: meeting.workspaceId,
+        userId: userObjId,
+        status: 'active',
+      }).lean();
+      if (!membership) {
+        throw errors.forbidden('You must be an active member of this workspace to join the meeting.');
+      }
+      if (meeting.status === 'cancelled') {
+        throw errors.forbidden('This meeting has been cancelled.');
+      }
+      const roomName = `growly-meeting-${String(meeting._id)}`;
+      const isHost = String(meeting.createdBy) === auth.userId || membership.role === 'owner' || membership.role === 'admin';
+
+      if (!hasLiveKitConfig()) {
+        return ok({
+          mode: 'webrtc_p2p' as const,
+          roomName,
+          isHost,
+          userId: auth.userId,
+          userName: auth.user.name,
+        });
+      }
+
+    const { token, serverUrl } = await mintLiveKitToken({
+        roomName,
+        participantIdentity: auth.userId,
+        participantName: auth.user.name,
+        canPublish: true,
+        canPublishData: true,
+        isHost,
+      });
+
+      return ok({
+        mode: 'livekit' as const,
+        token,
+        serverUrl,
+        roomName,
+        isHost,
+        userId: auth.userId,
+        userName: auth.user.name,
       });
     }
 
@@ -98,6 +169,16 @@ export async function POST(request: NextRequest) {
     }
     if (now > endMs + 60 * 60 * 1000) {
       throw errors.forbidden('This swap session window has ended.');
+    }
+
+    if (!hasLiveKitConfig()) {
+      return ok({
+        mode: 'webrtc_p2p' as const,
+        roomName: session.livekitRoomName,
+        isHost: String(session.proposerId) === auth.userId,
+        userId: auth.userId,
+        userName: auth.user.name,
+      });
     }
 
     const { token, serverUrl } = await mintLiveKitToken({

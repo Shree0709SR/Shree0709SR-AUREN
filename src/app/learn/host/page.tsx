@@ -498,6 +498,36 @@ function HostCenterContent() {
             <input type="text" className="form-input" placeholder="First Module Title" value={cForm.initialModuleTitle} onChange={(e) => setCForm((f) => ({ ...f, initialModuleTitle: e.target.value }))} />
             <input type="text" className="form-input" placeholder="First Lesson Title" value={cForm.initialLessonTitle} onChange={(e) => setCForm((f) => ({ ...f, initialLessonTitle: e.target.value }))} />
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
+              Upload Course Video (.mp4 / .webm, max 12 MB)
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setNotice({ type: 'success', message: 'Uploading course video to persistent storage…' });
+                  const fd = new FormData();
+                  fd.append('file', file);
+                  const res = await fetch('/api/media/upload', { method: 'POST', body: fd, credentials: 'same-origin' });
+                  const json = await res.json();
+                  if (res.ok && json.success && json.data?.url) {
+                    setCForm((f) => ({ ...f, trailerUrl: json.data.url }));
+                    setNotice({ type: 'success', message: `Video uploaded: ${file.name}` });
+                  } else {
+                    setNotice({ type: 'error', message: json?.error?.message || 'Video upload failed.' });
+                  }
+                }}
+              />
+            </label>
+            {(cForm as { trailerUrl?: string }).trailerUrl && (
+              <span style={{ fontSize: 12, color: 'var(--color-teal)', fontWeight: 600 }}>
+                ✓ Video attached
+              </span>
+            )}
+          </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <button type="submit" className="btn btn-teal" disabled={submitting}>
               {submitting ? 'Creating Course…' : 'Create & Open Course Studio'}

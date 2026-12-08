@@ -23,7 +23,30 @@ type Envelope<T> =
   | { success: true; data: T; meta?: Record<string, unknown> }
   | { success: false; error: ApiErrorInfo };
 
+const getCache = new Map<string, { ts: number; result: ApiResult<unknown> }>();
+const CACHE_TTL_MS = 15_000;
+
+export function invalidateApiCache(prefix?: string) {
+  if (!prefix) {
+    getCache.clear();
+    return;
+  }
+  for (const key of getCache.keys()) {
+    if (key.startsWith(prefix)) getCache.delete(key);
+  }
+}
+
 export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<ApiResult<T>> {
+  const method = (init.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    getCache.clear();
+  } else if (typeof window !== 'undefined') {
+    const cached = getCache.get(url);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.result as ApiResult<T>;
+    }
+  }
+
   const headers = new Headers(init.headers);
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -57,7 +80,11 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
     throw new ApiClientError(response.status, info);
   }
 
-  return { data: payload.data, meta: payload.meta };
+  const result = { data: payload.data, meta: payload.meta };
+  if (method === 'GET' && typeof window !== 'undefined') {
+    getCache.set(url, { ts: Date.now(), result });
+  }
+  return result;
 }
 
 export function jsonBody(body: unknown): string {
