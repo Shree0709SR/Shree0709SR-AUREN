@@ -47,7 +47,9 @@ class GeminiProvider implements AIProvider {
       );
     }
 
-    const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+    const configuredModel = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+    // Google deprecated gemini-2.5-flash for new API keys; upgrade automatically.
+    const model = configuredModel === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : configuredModel;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
     const contents = [
