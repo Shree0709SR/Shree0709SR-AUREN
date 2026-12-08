@@ -84,45 +84,6 @@ export async function GET() {
         rating: c.rating,
         isDemo: Boolean(c.isDemo),
       })),
-      publicPosts: publicPosts.map((p) => {
-        const a = p.authorId as unknown as {
-          _id?: unknown;
-          name?: string;
-          headline?: string;
-          avatar?: string;
-          isVerified?: boolean;
-          isDemo?: boolean;
-        } | null;
-        return {
-          id: String(p._id),
-          author: {
-            id: a?._id ? String(a._id) : '',
-            name: a?.name || 'Growly Member',
-            headline: a?.headline,
-            avatar: a?.avatar,
-            isVerified: Boolean(a?.isVerified),
-            isDemo: Boolean(a?.isDemo),
-          },
-          content: p.content,
-          category: p.category,
-          likeCount: p.likeCount,
-          commentCount: p.commentCount,
-          isDemo: Boolean(p.isDemo),
-          createdAt: p.createdAt.toISOString(),
-        };
-      }),
-      featuredProfessionals: verifiedUsers.map((u) => {
-        const prof = profileMap.get(String(u._id));
-        return {
-          id: String(u._id),
-          name: u.name,
-          headline: prof?.headline || u.headline || 'Growly Professional',
-          city: u.city,
-          avatar: u.avatar,
-          skillsOffered: (prof?.skillsOffered ?? []).slice(0, 3).map((s) => s.name),
-          isDemo: Boolean(u.isDemo),
-        };
-      }),
     });
   });
 }

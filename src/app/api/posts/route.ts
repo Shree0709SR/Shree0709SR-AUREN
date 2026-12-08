@@ -6,6 +6,7 @@ import { errors, handleRoute, ok } from '@/server/http';
 import PostModel, { type IPostMediaItem } from '@/server/models/Post';
 import { PostCommentModel, PostLikeModel, PostSaveModel } from '@/server/models/PostEngagement';
 import ConnectionModel from '@/server/models/Connection';
+import NotificationModel from '@/server/models/Notification';
 import UserFollowModel from '@/server/models/UserFollow';
 import { storage } from '@/server/storage';
 
@@ -77,10 +78,13 @@ export async function GET(request: NextRequest) {
       .limit(50)
       .lean();
 
-    // Prioritize own, followed, and connected posts in default 'latest' view when authenticated
+    // Prioritize real users' posts over demo posts, and own/connected/followed posts in 'latest'
     const orderedPosts =
       userObjId && feedFilter === 'latest'
         ? [...posts].sort((a, b) => {
+            const aDemo = a.isDemo ? 1 : 0;
+            const bDemo = b.isDemo ? 1 : 0;
+            if (aDemo !== bDemo) return aDemo - bDemo;
             const rank = (p: (typeof posts)[number]) => {
               const aid = String((p.authorId as unknown as { _id: Types.ObjectId })._id);
               if (aid === auth!.userId) return 3;
@@ -245,6 +249,42 @@ export async function POST(request: NextRequest) {
       isDemo: Boolean(auth.user.isDemo),
       media,
     });
+
+    // Notify accepted connections & followers when a non-private post is published
+    if (visibility !== 'private') {
+      const authorObjId = new Types.ObjectId(auth.userId);
+      const [conns, followers] = await Promise.all([
+        ConnectionModel.find({
+          status: 'accepted',
+          $or: [{ requesterId: authorObjId }, { recipientId: authorObjId }],
+        }).select('requesterId recipientId').lean(),
+        visibility === 'connections'
+          ? []
+          : UserFollowModel.find({ followingId: authorObjId }).select('followerId').lean(),
+      ]);
+      const connIds = new Set(
+        conns.map((c) => (String(c.requesterId) === auth.userId ? String(c.recipientId) : String(c.requesterId)))
+      );
+      const notifTargets = new Map<string, string>();
+      for (const cid of connIds) notifTargets.set(cid, 'Connected');
+      for (const f of followers) {
+        const fid = String(f.followerId);
+        if (!notifTargets.has(fid)) notifTargets.set(fid, 'Following');
+      }
+      if (notifTargets.size > 0) {
+        const preview = (title ? `${title} — ` : '') + content.slice(0, 90);
+        await NotificationModel.insertMany(
+          [...notifTargets.entries()].slice(0, 50).map(([uid, rel]) => ({
+            userId: new Types.ObjectId(uid),
+            type: 'announcement',
+            title: `${auth.user.name} (${rel}) shared a new post`,
+            body: preview,
+            href: `/home/post/${String(post._id)}`,
+            isDemo: Boolean(auth.user.isDemo),
+          }))
+        ).catch(() => {});
+      }
+    }
 
     return ok({
       post: {

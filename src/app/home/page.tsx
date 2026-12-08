@@ -68,9 +68,16 @@ export default function HomePage() {
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [gateAction, setGateAction] = useState<string | null>(null);
 
-  // People search
+  // People search & Network Modal
   const [peopleQuery, setPeopleQuery] = useState('');
   const [peopleSearching, setPeopleSearching] = useState(false);
+  const [networkLists, setNetworkLists] = useState<{
+    followers: Array<{ id: string; name: string; headline?: string; avatar?: string }>;
+    following: Array<{ id: string; name: string; headline?: string; avatar?: string }>;
+    connections: Array<{ id: string; name: string; headline?: string; avatar?: string }>;
+    pendingRequests: Array<{ userId: string; name: string; headline?: string; avatar?: string }>;
+  }>({ followers: [], following: [], connections: [], pendingRequests: [] });
+  const [networkTab, setNetworkTab] = useState<'connections' | 'followers' | 'following' | 'pending' | null>(null);
 
   // Compact Create Post Modal
   const [showComposer, setShowComposer] = useState(false);
@@ -99,11 +106,23 @@ export default function HomePage() {
     try {
       const [postsRes, netRes, sumRes] = await Promise.all([
         apiFetch<{ items: PostDTO[] }>(`/api/posts?filter=${encodeURIComponent(feedFilter)}`),
-        apiFetch<{ peopleToConnect: PersonCard[] }>(`/api/social/network?q=${encodeURIComponent(peopleQuery)}&limit=8`),
+        apiFetch<{
+          peopleToConnect: PersonCard[];
+          followers: Array<{ id: string; name: string; headline?: string; avatar?: string }>;
+          following: Array<{ id: string; name: string; headline?: string; avatar?: string }>;
+          connections: Array<{ id: string; name: string; headline?: string; avatar?: string }>;
+          pendingRequests: Array<{ userId: string; name: string; headline?: string; avatar?: string }>;
+        }>(`/api/social/network?q=${encodeURIComponent(peopleQuery)}&limit=5`),
         apiFetch<{ summary: HomeSummary | null }>('/api/home/summary'),
       ]);
       setPosts(postsRes.data.items);
       setPeopleToConnect(netRes.data.peopleToConnect);
+      setNetworkLists({
+        followers: netRes.data.followers ?? [],
+        following: netRes.data.following ?? [],
+        connections: netRes.data.connections ?? [],
+        pendingRequests: netRes.data.pendingRequests ?? [],
+      });
       setSummary(sumRes.data.summary);
     } catch (err) {
       setNotice({ type: 'error', message: extractErrorMessage(err) });
@@ -339,11 +358,19 @@ export default function HomePage() {
           {user && summary && (
             <>
               <div className="card" style={{ padding: 14, fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 2 }}>My Network</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Connections</span><strong>{summary.network.connectionsCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Followers</span><strong>{summary.network.followersCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Following</span><strong>{summary.network.followingCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Pending requests</span><strong>{summary.network.pendingRequestsCount}</strong></div>
+                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 2 }}>My Network (Click to view)</div>
+                <button type="button" onClick={() => setNetworkTab('connections')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                  <span>Connections</span><strong>{summary.network.connectionsCount}</strong>
+                </button>
+                <button type="button" onClick={() => setNetworkTab('followers')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                  <span>Followers</span><strong>{summary.network.followersCount}</strong>
+                </button>
+                <button type="button" onClick={() => setNetworkTab('following')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                  <span>Following</span><strong>{summary.network.followingCount}</strong>
+                </button>
+                <button type="button" onClick={() => setNetworkTab('pending')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                  <span>Pending requests</span><strong>{summary.network.pendingRequestsCount}</strong>
+                </button>
               </div>
 
               <div className="card" style={{ padding: 14, fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -460,6 +487,8 @@ export default function HomePage() {
                         <Link href={ROUTES.profile(post.author.id)} style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-text)', textDecoration: 'none' }}>
                           {post.author.name}
                         </Link>
+                        {post.isConnectedAuthor && <span className="badge badge-teal">Connected</span>}
+                        {!post.isConnectedAuthor && post.isFollowingAuthor && <span className="badge badge-primary">Following</span>}
                         <DemoBadge show={Boolean(post.isDemo || post.author.isDemo)} />
                       </div>
                       <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>
@@ -785,6 +814,94 @@ export default function HomePage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* My Network Modal (Connections, Followers, Following, Pending Requests) */}
+      {networkTab && (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}
+          onClick={() => setNetworkTab(null)}
+        >
+          <div className="card" style={{ maxWidth: 500, width: '100%', padding: 22, maxHeight: '80vh', display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontWeight: 800, fontSize: 17, margin: 0 }}>My Network</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNetworkTab(null)}><X size={16} /></button>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {([
+                ['connections', `Connections (${networkLists.connections.length})`],
+                ['followers', `Followers (${networkLists.followers.length})`],
+                ['following', `Following (${networkLists.following.length})`],
+                ['pending', `Pending (${networkLists.pendingRequests.length})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`chip ${networkTab === key ? 'chip-active' : ''}`}
+                  style={{
+                    cursor: 'pointer',
+                    background: networkTab === key ? 'var(--color-primary, #3B3F9E)' : undefined,
+                    color: networkTab === key ? '#fff' : undefined,
+                  }}
+                  onClick={() => setNetworkTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {networkTab === 'pending' ? (
+                networkLists.pendingRequests.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No pending connection requests.</p>
+                ) : (
+                  networkLists.pendingRequests.map((req) => (
+                    <div key={req.userId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        <UserAvatar userId={req.userId} name={req.name} avatar={req.avatar} size={36} />
+                        <div style={{ minWidth: 0 }}>
+                          <Link href={ROUTES.profile(req.userId)} style={{ fontWeight: 700, fontSize: 13.5, color: 'inherit', textDecoration: 'none' }} onClick={() => setNetworkTab(null)}>
+                            {req.name}
+                          </Link>
+                          <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>{req.headline || 'Growly Member'}</div>
+                        </div>
+                      </div>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleConnect(req.userId, 'pending_received')}>
+                        Accept
+                      </button>
+                    </div>
+                  ))
+                )
+              ) : (
+                (networkLists[networkTab] ?? []).length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No members in this list yet.</p>
+                ) : (
+                  (networkLists[networkTab] ?? []).map((member) => (
+                    <div key={member.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        <UserAvatar userId={member.id} name={member.name} avatar={member.avatar} size={36} />
+                        <div style={{ minWidth: 0 }}>
+                          <Link href={ROUTES.profile(member.id)} style={{ fontWeight: 700, fontSize: 13.5, color: 'inherit', textDecoration: 'none' }} onClick={() => setNetworkTab(null)}>
+                            {member.name}
+                          </Link>
+                          <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>{member.headline || 'Growly Member'}</div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <Link href={ROUTES.profile(member.id)} className="btn btn-outline btn-sm" onClick={() => setNetworkTab(null)}>
+                          View Profile
+                        </Link>
+                        {networkTab === 'connections' && (
+                          <Link href={`/messages?peerId=${member.id}`} className="btn btn-primary btn-sm" onClick={() => setNetworkTab(null)}>
+                            Message
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )
+              )}
+            </div>
+          </div>
         </div>
       )}
     </AppShell>

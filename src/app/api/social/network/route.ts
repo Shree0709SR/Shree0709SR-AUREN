@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
 
     const q = (request.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase();
     const page = Math.max(1, Number(request.nextUrl.searchParams.get('page') ?? 1) || 1);
-    const limit = Math.min(24, Math.max(1, Number(request.nextUrl.searchParams.get('limit') ?? 8) || 8));
+    const limit = Math.min(12, Math.max(1, Number(request.nextUrl.searchParams.get('limit') ?? 5) || 5));
 
     const userFilter: Record<string, unknown> = auth ? { _id: { $ne: new Types.ObjectId(auth.userId) } } : {};
 
@@ -189,7 +189,13 @@ export async function GET(request: NextRequest) {
         };
       })
       .filter((item) => (queryTokens.length > 0 ? item.score > 0 : true))
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => {
+        // Real users ALWAYS appear above demo users
+        const aDemo = a.isDemo ? 1 : 0;
+        const bDemo = b.isDemo ? 1 : 0;
+        if (aDemo !== bDemo) return aDemo - bDemo;
+        return b.score - a.score;
+      });
 
     const start = (page - 1) * limit;
     const paged = ranked.slice(start, start + limit);

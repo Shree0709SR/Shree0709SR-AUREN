@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { Types } from 'mongoose';
-import { getAuthContext } from '@/server/auth/session';
+import { requireUser } from '@/server/auth/session';
 import { connectToDatabase } from '@/server/db/connection';
 import { errors, handleRoute, ok } from '@/server/http';
 import ConnectionModel from '@/server/models/Connection';
@@ -17,7 +17,7 @@ type Params = { params: Promise<{ userId: string }> };
 export async function GET(request: NextRequest, { params }: Params) {
   return handleRoute(async () => {
     const { userId } = await params;
-    const auth = await getAuthContext(request);
+    const auth = await requireUser(request);
     await connectToDatabase();
 
     if (!Types.ObjectId.isValid(userId)) {
