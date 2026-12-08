@@ -9,6 +9,7 @@ import {
   RefreshCw, Globe, Star, Award, Database, Server, Activity
 } from 'lucide-react';
 import { mockUsers, mockPosts, mockWebinars, mockCourses } from '@/lib/mockData';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
@@ -97,7 +98,8 @@ export default function AdminPage() {
   );
 
   return (
-    <div className={styles.adminLayout}>
+    <AuthGuard standalone title="Sign in to access Admin" description="Platform administration requires an authenticated session.">
+      <div className={styles.adminLayout}>
       {/* Admin sidebar */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
@@ -404,7 +406,7 @@ export default function AdminPage() {
           {/* CONTENT */}
           {activeTab === 'content' && (
             <div>
-              <div className={styles.statsGrid} style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+              <div className={`${styles.statsGrid} responsive-grid-4`} style={{ gridTemplateColumns: undefined }}>
                 {[
                   { label: 'Total posts', value: mockPosts.length.toString(), icon: <Eye size={18} />, color: 'var(--color-primary)' },
                   { label: 'Live webinars', value: mockWebinars.filter(w => w.isLive).length.toString(), icon: <Radio size={18} />, color: 'var(--color-red)' },
@@ -442,7 +444,7 @@ export default function AdminPage() {
           {/* SWAPS */}
           {activeTab === 'swaps' && (
             <div>
-              <div className={styles.statsGrid} style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+              <div className={`${styles.statsGrid} responsive-grid-4`} style={{ gridTemplateColumns: undefined }}>
                 {[
                   { label: 'Active swaps', value: '1,842', icon: <Zap size={18} />, color: 'var(--color-saffron)' },
                   { label: 'Completed today', value: '89', icon: <CheckCircle size={18} />, color: 'var(--color-teal)' },
@@ -480,6 +482,7 @@ export default function AdminPage() {
           )}
         </div>
       </main>
-    </div>
+      </div>
+    </AuthGuard>
   );
 }

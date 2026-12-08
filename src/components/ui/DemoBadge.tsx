@@ -15,8 +15,8 @@ export function DemoBadge({ show = true, label = '★ DEMO' }: { show?: boolean;
         letterSpacing: '0.03em',
         padding: '2px 7px',
         borderRadius: 999,
-        background: 'rgba(245, 158, 11, 0.16)',
-        color: '#b45309',
+        background: 'var(--color-saffron-subtle)',
+        color: 'var(--color-saffron-text, #b45309)',
         border: '1px solid rgba(245, 158, 11, 0.35)',
         verticalAlign: 'middle',
       }}

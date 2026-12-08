@@ -49,6 +49,15 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+export function getSafeRedirectPath(nextParam: string | null | undefined, fallback = ROUTES.home): string {
+  if (!nextParam) return fallback;
+  const trimmed = nextParam.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 export const ROUTES = {
   home: '/home',
   landing: '/',

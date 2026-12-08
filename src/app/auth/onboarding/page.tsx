@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { skillCategories, mockUsers } from '@/lib/mockData';
-import { ROUTES } from '@/lib/utils';
+import { getSafeRedirectPath, ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
 
 type Step = 'teach' | 'learn' | 'follow';
@@ -17,6 +17,12 @@ export default function OnboardingPage() {
   const [teaches, setTeaches] = useState<string[]>([]);
   const [learns, setLearns] = useState<string[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
+  const [nextPath, setNextPath] = useState(ROUTES.home);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setNextPath(getSafeRedirectPath(params.get('next'), ROUTES.home));
+  }, []);
 
   const stepIndex = { teach: 0, learn: 1, follow: 2 };
   const totalSteps = 3;
@@ -40,7 +46,7 @@ export default function OnboardingPage() {
     else if (step === 'learn') setStep('follow');
     else {
       updateUser({ onboardingComplete: true, profileStrength: 40 });
-      router.push(ROUTES.home);
+      router.push(nextPath);
     }
   };
 
@@ -49,7 +55,7 @@ export default function OnboardingPage() {
     else if (step === 'learn') setStep('follow');
     else {
       updateUser({ onboardingComplete: true });
-      router.push(ROUTES.home);
+      router.push(nextPath);
     }
   };
 

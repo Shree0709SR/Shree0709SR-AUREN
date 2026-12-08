@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Award, CheckCircle2, Lock, Play, Plus, Star } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
@@ -219,7 +220,7 @@ function CourseDetailContent() {
       </div>
 
       {/* Curriculum + Lesson Viewer */}
-      <div style={{ display: 'grid', gridTemplateColumns: '320px minmax(0, 1fr)', gap: 18 }}>
+      <div className="dash-grid-2" style={{ gridTemplateColumns: undefined }}>
         <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h2 style={{ fontSize: 15, fontWeight: 800 }}>Curriculum</h2>
           {modules.map((m) => (
@@ -285,7 +286,7 @@ function CourseDetailContent() {
             <button type="submit" className="btn btn-outline btn-sm"><Plus size={13} /> Add Module</button>
           </form>
           {modules.length > 0 && (
-            <form onSubmit={handleAddLesson} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px auto', gap: 8 }}>
+            <form onSubmit={handleAddLesson} className="responsive-grid-4">
               <select className="form-input" value={lessonForm.moduleId} onChange={(e) => setLessonForm((f) => ({ ...f, moduleId: e.target.value }))}>
                 {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
               </select>
@@ -327,10 +328,12 @@ function CourseDetailContent() {
 
 export default function CourseDetailPage() {
   return (
-    <AppShell>
-      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>Loading course…</div>}>
-        <CourseDetailContent />
-      </Suspense>
-    </AppShell>
+    <AuthGuard title="Sign in to view this course" description="Enroll, track lessons, and unlock course materials after signing into Growly.">
+      <AppShell>
+        <Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>Loading course…</div>}>
+          <CourseDetailContent />
+        </Suspense>
+      </AppShell>
+    </AuthGuard>
   );
 }

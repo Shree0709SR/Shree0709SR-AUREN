@@ -290,6 +290,32 @@ export interface Paginated<T> {
   totalPages: number;
 }
 
+export interface DashboardProjectDTO {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  title: string;
+  category: string;
+  status: ProjectStatus;
+  priority: Priority;
+  progress: number;
+  currentStage?: string;
+  taskCount: number;
+  completedTaskCount: number;
+  memberCount: number;
+  deadline?: string;
+}
+
+export interface DashboardTeamMemberDTO {
+  id: string;
+  name: string;
+  headline?: string;
+  avatar?: string;
+  role: WorkspaceRole;
+  workspaceId: string;
+  workspaceName: string;
+}
+
 export interface DashboardDTO {
   stats: {
     totalWorkspaces: number;
@@ -299,14 +325,21 @@ export interface DashboardDTO {
     pendingJoinRequests: number;
     activeProjects: number;
     assignedTasks: number;
+    pendingTasks: number;
+    completedTasks: number;
     overdueTasks: number;
+    teamMembers: number;
     unreadNotifications: number;
   };
   workspaces: WorkspaceDTO[];
+  currentProjects: DashboardProjectDTO[];
   invitations: InvitationDTO[];
   joinRequests: JoinRequestDTO[];
   assignedTasks: TaskDTO[];
+  pendingTasks: TaskDTO[];
+  completedTasks: TaskDTO[];
   upcomingDeadlines: TaskDTO[];
+  teamMembers: DashboardTeamMemberDTO[];
   recentActivity: ActivityDTO[];
   recentNotifications: NotificationDTO[];
 }

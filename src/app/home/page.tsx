@@ -3,19 +3,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, BookOpen, Briefcase, Flag, Heart, Image as ImageIcon,
+  Bell, Bookmark, BookOpen, Briefcase, ChevronRight, Flag, Heart, Image as ImageIcon,
   MessageCircle, Plus, Search, Send, Share2, UserCheck, UserPlus, Users, X, Zap, Calendar
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { GuestGateModal } from '@/components/ui/GuestGateModal';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, extractErrorMessage } from '@/lib/apiClient';
-import { relativeTime } from '@/lib/format';
+import { formatDate, relativeTime } from '@/lib/format';
 import { ROUTES } from '@/lib/utils';
 import type { PostDTO } from '@/types/platform';
+import styles from './page.module.css';
 
 interface PersonCard {
   userId: string;
@@ -41,8 +43,27 @@ interface HomeSummary {
   };
   learning: {
     enrolledCoursesCount: number;
+    completedCoursesCount: number;
     upcomingWebinarsCount: number;
     averageProgress: number;
+    enrolledCourses: Array<{
+      id: string;
+      title: string;
+      category: string;
+      level: string;
+      estimatedDuration: string;
+      progressPercent: number;
+      completed: boolean;
+    }>;
+    upcomingSessions: Array<{
+      id: string;
+      title: string;
+      category: string;
+      eventType: string;
+      startsAt: string;
+      registrationStatus: string;
+      isUpcoming: boolean;
+    }>;
   };
   skills: {
     skillsOfferedCount: number;
@@ -51,11 +72,55 @@ interface HomeSummary {
     pendingSwapRequestsCount: number;
     exchangeEnabled: boolean;
     isExchangeReady: boolean;
+    skillsOffered: Array<{ name: string; proficiency: string }>;
+    skillsWanted: string[];
+    activeSwaps: Array<{
+      id: string;
+      partner: { id: string; name: string; headline?: string };
+      myTeachSkill: string;
+      myLearnSkill: string;
+      format: string;
+    }>;
+    incomingRequests: Array<{
+      id: string;
+      sender: { id: string; name: string; headline?: string };
+      teachSkill: string;
+      learnSkill: string;
+      proposedAvailability: string;
+    }>;
   };
   workspace: {
     activeWorkspacesCount: number;
+    activeProjectsCount: number;
     assignedTasksCount: number;
+    completedTasksCount: number;
     upcomingDeadlinesCount: number;
+    workspaces: Array<{
+      id: string;
+      identifier: string;
+      name: string;
+      role: string;
+      memberCount: number;
+      projectCount: number;
+    }>;
+    projects: Array<{
+      id: string;
+      workspaceId: string;
+      title: string;
+      status: string;
+      priority: string;
+      progress: number;
+      currentStage?: string;
+      deadline?: string;
+    }>;
+    assignedTasks: Array<{
+      id: string;
+      workspaceId: string;
+      title: string;
+      status: string;
+      priority: string;
+      deadline?: string;
+    }>;
   };
 }
 
@@ -78,6 +143,9 @@ export default function HomePage() {
     pendingRequests: Array<{ userId: string; name: string; headline?: string; avatar?: string }>;
   }>({ followers: [], following: [], connections: [], pendingRequests: [] });
   const [networkTab, setNetworkTab] = useState<'connections' | 'followers' | 'following' | 'pending' | null>(null);
+  const [skillsModalTab, setSkillsModalTab] = useState<'profile' | 'swaps' | 'requests' | null>(null);
+  const [learningModalTab, setLearningModalTab] = useState<'courses' | 'sessions' | 'completed' | null>(null);
+  const [workspaceModalTab, setWorkspaceModalTab] = useState<'workspaces' | 'projects' | 'tasks' | null>(null);
 
   // Compact Create Post Modal
   const [showComposer, setShowComposer] = useState(false);
@@ -102,6 +170,7 @@ export default function HomePage() {
   const [sharing, setSharing] = useState(false);
 
   const loadFeed = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
     try {
       const [postsRes, netRes, sumRes] = await Promise.all([
@@ -129,11 +198,11 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [feedFilter, peopleQuery]);
+  }, [user, feedFilter, peopleQuery]);
 
   useEffect(() => {
-    void loadFeed();
-  }, [loadFeed]);
+    if (user) void loadFeed();
+  }, [user, loadFeed]);
 
   const handleSearchPeople = async (query: string) => {
     setPeopleQuery(query);
@@ -301,22 +370,13 @@ export default function HomePage() {
   );
 
   return (
-    <AppShell>
-      <GuestGateModal open={Boolean(gateAction)} actionLabel={gateAction || undefined} onClose={() => setGateAction(null)} />
+    <AuthGuard title="Sign in to access your Growly Home" description="Your personalized feed, network connections, skill swaps, learning tracks, and team workspaces require authentication.">
+      <AppShell>
+        <GuestGateModal open={Boolean(gateAction)} actionLabel={gateAction || undefined} onClose={() => setGateAction(null)} />
 
-      <div
-        style={{
-          maxWidth: 'var(--content-max, 1280px)',
-          margin: '0 auto',
-          padding: '20px var(--space-6, 20px)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: 20,
-          alignItems: 'start',
-        }}
-      >
-        {/* LEFT SIDEBAR — REAL USER ACTIVITY SUMMARY */}
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className={styles.inner}>
+          {/* LEFT SIDEBAR — REAL USER ACTIVITY SUMMARY */}
+          <aside className={styles.leftCol}>
           <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {user ? (
               <>
@@ -357,36 +417,79 @@ export default function HomePage() {
 
           {user && summary && (
             <>
-              <div className="card" style={{ padding: 14, fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 2 }}>My Network (Click to view)</div>
-                <button type="button" onClick={() => setNetworkTab('connections')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+              <div className={`card ${styles.summaryTrigger}`}>
+                <div className={styles.summaryTriggerHead}>
+                  <span>My Network</span>
+                  <button type="button" className={styles.summaryActionHint} onClick={() => setNetworkTab('connections')}>
+                    Open <ChevronRight size={12} style={{ verticalAlign: 'middle' }} />
+                  </button>
+                </div>
+                <button type="button" onClick={() => setNetworkTab('connections')} className={styles.summaryStatBtn}>
                   <span>Connections</span><strong>{summary.network.connectionsCount}</strong>
                 </button>
-                <button type="button" onClick={() => setNetworkTab('followers')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                <button type="button" onClick={() => setNetworkTab('followers')} className={styles.summaryStatBtn}>
                   <span>Followers</span><strong>{summary.network.followersCount}</strong>
                 </button>
-                <button type="button" onClick={() => setNetworkTab('following')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                <button type="button" onClick={() => setNetworkTab('following')} className={styles.summaryStatBtn}>
                   <span>Following</span><strong>{summary.network.followingCount}</strong>
                 </button>
-                <button type="button" onClick={() => setNetworkTab('pending')} style={{ display: 'flex', justifyContent: 'space-between', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                <button type="button" onClick={() => setNetworkTab('pending')} className={styles.summaryStatBtn}>
                   <span>Pending requests</span><strong>{summary.network.pendingRequestsCount}</strong>
                 </button>
               </div>
 
-              <div className="card" style={{ padding: 14, fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 2 }}>My Learning &amp; Skills</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Enrolled courses</span><strong>{summary.learning.enrolledCoursesCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Upcoming webinars</span><strong>{summary.learning.upcomingWebinarsCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Learning progress</span><strong>{summary.learning.averageProgress}%</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Skills offered / wanted</span><strong>{summary.skills.skillsOfferedCount} / {summary.skills.skillsWantedCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Active skill swaps</span><strong>{summary.skills.activeSwapsCount}</strong></div>
+              <div className={`card ${styles.summaryTrigger}`}>
+                <div className={styles.summaryTriggerHead}>
+                  <span>My Skills</span>
+                  <button type="button" className={styles.summaryActionHint} onClick={() => setSkillsModalTab('profile')}>
+                    Dashboard <ChevronRight size={12} style={{ verticalAlign: 'middle' }} />
+                  </button>
+                </div>
+                <button type="button" onClick={() => setSkillsModalTab('profile')} className={styles.summaryStatBtn}>
+                  <span>Offered / Wanted</span><strong>{summary.skills.skillsOfferedCount} / {summary.skills.skillsWantedCount}</strong>
+                </button>
+                <button type="button" onClick={() => setSkillsModalTab('swaps')} className={styles.summaryStatBtn}>
+                  <span>Active skill swaps</span><strong>{summary.skills.activeSwapsCount}</strong>
+                </button>
+                <button type="button" onClick={() => setSkillsModalTab('requests')} className={styles.summaryStatBtn}>
+                  <span>Pending requests</span><strong>{summary.skills.pendingSwapRequestsCount}</strong>
+                </button>
               </div>
 
-              <div className="card" style={{ padding: 14, fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 2 }}>My Workspace</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Active workspaces</span><strong>{summary.workspace.activeWorkspacesCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Assigned tasks</span><strong>{summary.workspace.assignedTasksCount}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Deadlines (7d)</span><strong>{summary.workspace.upcomingDeadlinesCount}</strong></div>
+              <div className={`card ${styles.summaryTrigger}`}>
+                <div className={styles.summaryTriggerHead}>
+                  <span>My Learning</span>
+                  <button type="button" className={styles.summaryActionHint} onClick={() => setLearningModalTab('courses')}>
+                    Dashboard <ChevronRight size={12} style={{ verticalAlign: 'middle' }} />
+                  </button>
+                </div>
+                <button type="button" onClick={() => setLearningModalTab('courses')} className={styles.summaryStatBtn}>
+                  <span>Enrolled courses</span><strong>{summary.learning.enrolledCoursesCount}</strong>
+                </button>
+                <button type="button" onClick={() => setLearningModalTab('sessions')} className={styles.summaryStatBtn}>
+                  <span>Upcoming sessions</span><strong>{summary.learning.upcomingWebinarsCount}</strong>
+                </button>
+                <button type="button" onClick={() => setLearningModalTab('completed')} className={styles.summaryStatBtn}>
+                  <span>Avg progress</span><strong>{summary.learning.averageProgress}%</strong>
+                </button>
+              </div>
+
+              <div className={`card ${styles.summaryTrigger}`}>
+                <div className={styles.summaryTriggerHead}>
+                  <span>My Workspace</span>
+                  <button type="button" className={styles.summaryActionHint} onClick={() => setWorkspaceModalTab('workspaces')}>
+                    Dashboard <ChevronRight size={12} style={{ verticalAlign: 'middle' }} />
+                  </button>
+                </div>
+                <button type="button" onClick={() => setWorkspaceModalTab('workspaces')} className={styles.summaryStatBtn}>
+                  <span>Active workspaces</span><strong>{summary.workspace.activeWorkspacesCount}</strong>
+                </button>
+                <button type="button" onClick={() => setWorkspaceModalTab('projects')} className={styles.summaryStatBtn}>
+                  <span>Active projects</span><strong>{summary.workspace.activeProjectsCount}</strong>
+                </button>
+                <button type="button" onClick={() => setWorkspaceModalTab('tasks')} className={styles.summaryStatBtn}>
+                  <span>Assigned / Deadlines</span><strong>{summary.workspace.assignedTasksCount} / {summary.workspace.upcomingDeadlinesCount}</strong>
+                </button>
               </div>
             </>
           )}
@@ -407,7 +510,7 @@ export default function HomePage() {
         </aside>
 
         {/* CENTER FEED — COMPACT CREATE TRIGGER + RICH POSTS */}
-        <main style={{ display: 'flex', flexDirection: 'column', gap: 14, gridColumn: 'span 1' }}>
+        <main className={styles.feed}>
           <Notice notice={notice} onDismiss={() => setNotice(null)} />
 
           {/* Compact Create Post Bar */}
@@ -512,7 +615,7 @@ export default function HomePage() {
                 </Link>
 
                 {post.externalUrl && (
-                  <a href={post.externalUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: 12, color: 'var(--color-primary)' }}>
+                  <a href={post.externalUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: 12, color: 'var(--color-primary-text)' }}>
                     {post.externalUrl}
                   </a>
                 )}
@@ -562,12 +665,12 @@ export default function HomePage() {
                   >
                     <Share2 size={14} /> Share ({post.shareCount})
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    style={{ color: post.isSaved ? 'var(--color-primary, #3B3F9E)' : undefined, fontWeight: post.isSaved ? 700 : 500 }}
-                    onClick={() => void handleInteract(post.id, 'save')}
-                  >
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ color: post.isSaved ? 'var(--color-primary-text)' : undefined, fontWeight: post.isSaved ? 700 : 500 }}
+                      onClick={() => void handleInteract(post.id, 'save')}
+                    >
                     <Bookmark size={14} fill={post.isSaved ? 'currentColor' : 'none'} /> {post.isSaved ? 'Saved' : 'Save'}
                   </button>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleInteract(post.id, 'report')}>
@@ -596,7 +699,7 @@ export default function HomePage() {
         </main>
 
         {/* RIGHT SIDEBAR — PEOPLE TO CONNECT WITH SEARCH */}
-        <aside className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <aside className={`card ${styles.rightCol}`} style={{ padding: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ fontSize: 15, fontWeight: 800, margin: 0 }}>People to Connect</h3>
             <Users size={15} style={{ color: 'var(--color-text-muted)' }} />
@@ -699,7 +802,7 @@ export default function HomePage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className="responsive-grid-2">
               <input type="url" className="form-input" placeholder="External URL (optional)" value={externalUrl} onChange={(e) => setExternalUrl(e.target.value)} />
               <input type="text" className="form-input" placeholder="Hashtags (e.g. react, ai)" value={hashtags} onChange={(e) => setHashtags(e.target.value)} />
             </div>
@@ -904,6 +1007,327 @@ export default function HomePage() {
           </div>
         </div>
       )}
+      {/* My Skills Interactive Dashboard Modal */}
+      {skillsModalTab && summary && (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'var(--color-bg-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}
+          onClick={() => setSkillsModalTab(null)}
+        >
+          <div className="card" style={{ maxWidth: 620, width: '100%', padding: 22, maxHeight: '84vh', display: 'flex', flexDirection: 'column', gap: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <h3 style={{ fontWeight: 800, fontSize: 17, margin: 0 }}>My Skills Dashboard</h3>
+                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                  Offered skills, learning goals, active swaps, and incoming exchange requests
+                </p>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSkillsModalTab(null)}><X size={16} /></button>
+            </div>
+            <div className="responsive-grid-3">
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>OFFERED / WANTED</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.skills.skillsOfferedCount} / {summary.skills.skillsWantedCount}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>ACTIVE SWAPS</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.skills.activeSwapsCount} / 5</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>REQUESTS</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.skills.pendingSwapRequestsCount}</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {([
+                ['profile', `My Skills (${summary.skills.skillsOfferedCount + summary.skills.skillsWantedCount})`],
+                ['swaps', `Active Swaps (${summary.skills.activeSwaps.length})`],
+                ['requests', `Requests (${summary.skills.incomingRequests.length})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`chip chip-selectable ${skillsModalTab === key ? 'selected' : ''}`}
+                  onClick={() => setSkillsModalTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {skillsModalTab === 'profile' && (
+                <>
+                  <div style={{ padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Skills You Offer</div>
+                    {summary.skills.skillsOffered.length === 0 ? (
+                      <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>No offered skills listed yet. Add skills on the Skills hub to match with peers.</p>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {summary.skills.skillsOffered.map((s) => (
+                          <span key={s.name} className="badge badge-teal">{s.name} ({s.proficiency})</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Skills You Want to Learn</div>
+                    {summary.skills.skillsWanted.length === 0 ? (
+                      <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>No learning targets set yet.</p>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {summary.skills.skillsWanted.map((w) => (
+                          <span key={w} className="badge badge-saffron">{w}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+              {skillsModalTab === 'swaps' && (
+                summary.skills.activeSwaps.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No active skill swaps yet. Browse exchange-ready peers in the Skills Hub.</p>
+                ) : (
+                  summary.skills.activeSwaps.map((sw) => (
+                    <Link key={sw.id} href={`/skills/swaps/${sw.id}`} onClick={() => setSkillsModalTab(null)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', textDecoration: 'none', color: 'var(--color-text)' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{sw.partner.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Teach {sw.myTeachSkill} ↔ Learn {sw.myLearnSkill} ({sw.format})</div>
+                      </div>
+                      <span className="btn btn-outline btn-sm">Open Swap</span>
+                    </Link>
+                  ))
+                )
+              )}
+              {skillsModalTab === 'requests' && (
+                summary.skills.incomingRequests.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No pending skill-exchange requests right now.</p>
+                ) : (
+                  summary.skills.incomingRequests.map((req) => (
+                    <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', flexWrap: 'wrap' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{req.sender.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{req.teachSkill} ↔ {req.learnSkill} · {req.proposedAvailability}</div>
+                      </div>
+                      <Link href="/skills" onClick={() => setSkillsModalTab(null)} className="btn btn-primary btn-sm">Review in Skills Hub</Link>
+                    </div>
+                  ))
+                )
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
+              <Link href="/skills" onClick={() => setSkillsModalTab(null)} className="btn btn-primary btn-sm">Open Full Skills Dashboard →</Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* My Learning Interactive Dashboard Modal */}
+      {learningModalTab && summary && (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'var(--color-bg-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}
+          onClick={() => setLearningModalTab(null)}
+        >
+          <div className="card" style={{ maxWidth: 620, width: '100%', padding: 22, maxHeight: '84vh', display: 'flex', flexDirection: 'column', gap: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <h3 style={{ fontWeight: 800, fontSize: 17, margin: 0 }}>My Learning Dashboard</h3>
+                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                  Enrolled courses, active progress, completed milestones, and upcoming sessions
+                </p>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLearningModalTab(null)}><X size={16} /></button>
+            </div>
+            <div className="responsive-grid-3">
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>ENROLLED</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.learning.enrolledCoursesCount}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>COMPLETED</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.learning.completedCoursesCount}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>UPCOMING</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.learning.upcomingWebinarsCount}</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {([
+                ['courses', `Ongoing Courses (${summary.learning.enrolledCourses.filter((c) => !c.completed).length})`],
+                ['sessions', `Sessions (${summary.learning.upcomingSessions.length})`],
+                ['completed', `Completed (${summary.learning.completedCoursesCount})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`chip chip-selectable ${learningModalTab === key ? 'selected' : ''}`}
+                  onClick={() => setLearningModalTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {(learningModalTab === 'courses' || learningModalTab === 'completed') && (() => {
+                const list = summary.learning.enrolledCourses.filter((c) =>
+                  learningModalTab === 'completed' ? c.completed : !c.completed
+                );
+                if (list.length === 0) {
+                  return (
+                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
+                      {learningModalTab === 'completed' ? 'No completed courses yet — keep progressing!' : 'No active courses right now. Explore courses in Learning Hub.'}
+                    </p>
+                  );
+                }
+                return list.map((c) => (
+                  <Link key={c.id} href={`/learn/courses/${c.id}`} onClick={() => setLearningModalTab(null)} style={{ display: 'block', padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', textDecoration: 'none', color: 'var(--color-text)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                      <strong style={{ fontSize: 13.5 }}>{c.title}</strong>
+                      <span className="badge badge-teal">{c.progressPercent}%</span>
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+                      {c.category} · {c.level} · {c.estimatedDuration}
+                    </div>
+                    <div className="progress-bar">
+                      <div className="progress-fill progress-teal" style={{ width: `${c.progressPercent}%` }} />
+                    </div>
+                  </Link>
+                ));
+              })()}
+              {learningModalTab === 'sessions' && (
+                summary.learning.upcomingSessions.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No webinar or live session registrations yet.</p>
+                ) : (
+                  summary.learning.upcomingSessions.map((ev) => (
+                    <Link key={ev.id} href={`/learn/talks/${ev.id}`} onClick={() => setLearningModalTab(null)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', textDecoration: 'none', color: 'var(--color-text)' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{ev.title}</div>
+                        <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>{ev.category} · {formatDate(ev.startsAt, true)}</div>
+                      </div>
+                      <span className="badge badge-primary">{ev.registrationStatus}</span>
+                    </Link>
+                  ))
+                )
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
+              <Link href="/learn" onClick={() => setLearningModalTab(null)} className="btn btn-primary btn-sm">Open Full Learning Dashboard →</Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* My Workspace Interactive Dashboard Modal */}
+      {workspaceModalTab && summary && (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'var(--color-bg-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}
+          onClick={() => setWorkspaceModalTab(null)}
+        >
+          <div className="card" style={{ maxWidth: 640, width: '100%', padding: 22, maxHeight: '84vh', display: 'flex', flexDirection: 'column', gap: 14 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <h3 style={{ fontWeight: 800, fontSize: 17, margin: 0 }}>My Workspace Dashboard</h3>
+                <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                  Active workspaces, projects &amp; stages, assigned tasks, and deadlines
+                </p>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setWorkspaceModalTab(null)}><X size={16} /></button>
+            </div>
+            <div className="responsive-grid-3">
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>WORKSPACES</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.workspace.activeWorkspacesCount}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>PROJECTS</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.workspace.activeProjectsCount}</div>
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-bg-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', fontWeight: 700 }}>TASKS (OPEN / DONE)</div>
+                <div style={{ fontSize: 18, fontWeight: 800 }}>{summary.workspace.assignedTasksCount} / {summary.workspace.completedTasksCount}</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {([
+                ['workspaces', `Workspaces (${summary.workspace.workspaces.length})`],
+                ['projects', `Projects (${summary.workspace.projects.length})`],
+                ['tasks', `Assigned Tasks (${summary.workspace.assignedTasks.length})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`chip chip-selectable ${workspaceModalTab === key ? 'selected' : ''}`}
+                  onClick={() => setWorkspaceModalTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {workspaceModalTab === 'workspaces' && (
+                summary.workspace.workspaces.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>You have not joined any workspaces yet. Create one in the Workspace Hub.</p>
+                ) : (
+                  summary.workspace.workspaces.map((ws) => (
+                    <Link key={ws.id} href={ROUTES.workspace(ws.id)} onClick={() => setWorkspaceModalTab(null)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', textDecoration: 'none', color: 'var(--color-text)' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span className="badge badge-neutral">{ws.identifier}</span>
+                          <strong style={{ fontSize: 13.5 }}>{ws.name}</strong>
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 4 }}>
+                          {ws.memberCount} members · {ws.projectCount} projects
+                        </div>
+                      </div>
+                      <span className="badge badge-teal">{ws.role.replace('_', ' ')}</span>
+                    </Link>
+                  ))
+                )
+              )}
+              {workspaceModalTab === 'projects' && (
+                summary.workspace.projects.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No active projects yet inside your workspaces.</p>
+                ) : (
+                  summary.workspace.projects.map((p) => (
+                    <Link key={p.id} href={`${ROUTES.workspace(p.workspaceId)}?tab=projects`} onClick={() => setWorkspaceModalTab(null)} style={{ display: 'block', padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', textDecoration: 'none', color: 'var(--color-text)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                        <strong style={{ fontSize: 13.5 }}>{p.title}</strong>
+                        <span className="badge badge-primary">{p.progress}%</span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+                        Stage: {p.currentStage || p.status.replace('_', ' ')} {p.deadline ? `· Due ${formatDate(p.deadline)}` : ''}
+                      </div>
+                      <div className="progress-bar">
+                        <div className="progress-fill progress-primary" style={{ width: `${p.progress}%` }} />
+                      </div>
+                    </Link>
+                  ))
+                )
+              )}
+              {workspaceModalTab === 'tasks' && (
+                summary.workspace.assignedTasks.length === 0 ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No open tasks assigned to you right now.</p>
+                ) : (
+                  summary.workspace.assignedTasks.map((t) => (
+                    <Link key={t.id} href={`${ROUTES.workspace(t.workspaceId)}?tab=tasks`} onClick={() => setWorkspaceModalTab(null)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, background: 'var(--color-bg-secondary)', textDecoration: 'none', color: 'var(--color-text)' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{t.title}</div>
+                        <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>
+                          {t.status.replace('_', ' ')} {t.deadline ? `· Due ${formatDate(t.deadline)}` : ''}
+                        </div>
+                      </div>
+                      <span className="badge badge-saffron">{t.priority}</span>
+                    </Link>
+                  ))
+                )
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
+              <Link href="/work" onClick={() => setWorkspaceModalTab(null)} className="btn btn-primary btn-sm">Open Full Workspace Dashboard →</Link>
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
+    </AuthGuard>
   );
 }

@@ -9,6 +9,7 @@ import {
   Plus, RefreshCw, RotateCcw, Search, Shield, Trash2, UserCheck, Users, X,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Modal from '@/components/ui/Modal';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
@@ -47,6 +48,8 @@ export default function WorkPage() {
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<WorkTab>('overview');
+  const [taskSubTab, setTaskSubTab] = useState<'assigned' | 'pending' | 'completed' | 'deadlines'>('assigned');
+  const [teamSubTab, setTeamSubTab] = useState<'team' | 'activity' | 'notifications'>('team');
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
   // Dashboard state
@@ -338,39 +341,12 @@ export default function WorkPage() {
 
   if (!user) {
     return (
-      <AppShell>
-        <div className={styles.inner}>
-          <div className={`${styles.authGate} card`}>
-            <FolderKanban size={40} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />
-            <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800, marginBottom: 8 }}>
-              Sign in to access Growly Work
-            </h1>
-            <p style={{ color: 'var(--color-text-muted)', maxWidth: 480, margin: '0 auto 24px', fontSize: 14 }}>
-              Create workspaces, manage projects and tasks, collaborate with teams, and track progress in MongoDB.
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link href={ROUTES.login} className="btn btn-primary">Sign in</Link>
-              <Link href={ROUTES.register} className="btn btn-outline">Create account</Link>
-              <button
-                type="button"
-                className="btn btn-teal"
-                onClick={async () => {
-                  try {
-                    await loginAsDemo('student');
-                  } catch (err) {
-                    setNotice({ type: 'error', message: errorMessage(err) });
-                  }
-                }}
-              >
-                Try Demo Student
-              </button>
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <Notice notice={notice} onDismiss={() => setNotice(null)} />
-            </div>
-          </div>
-        </div>
-      </AppShell>
+      <AuthGuard
+        title="Sign in to access Growly Workspaces"
+        description="Create workspaces, manage projects and working stages, assign tasks, and collaborate with your team after signing in."
+      >
+        <></>
+      </AuthGuard>
     );
   }
 
@@ -435,10 +411,73 @@ export default function WorkPage() {
           {/* OVERVIEW TAB */}
           {activeTab === 'overview' && (
             <div className={styles.overview}>
-              {/* 1. My Workspaces FIRST */}
-              <div className="card" style={{ padding: 'var(--space-5)' }}>
+              {/* 1. Compact KPI Strip */}
+              <div className={styles.statsRow}>
+                {[
+                  { icon: <Building2 size={16} style={{ color: 'var(--color-primary-text)' }} />, label: 'Active Workspaces', value: stats?.totalWorkspaces ?? 0, sub: `${stats?.ownedWorkspaces ?? 0} owned · ${stats?.joinedWorkspaces ?? 0} joined` },
+                  { icon: <FolderKanban size={16} style={{ color: 'var(--color-teal-text)' }} />, label: 'Current Projects', value: stats?.activeProjects ?? 0, sub: `${dashboard?.currentProjects?.length ?? 0} total tracked` },
+                  { icon: <CheckSquare size={16} style={{ color: 'var(--color-saffron-text)' }} />, label: 'Tasks (Pending / Done)', value: `${stats?.pendingTasks ?? 0} / ${stats?.completedTasks ?? 0}`, sub: `${stats?.overdueTasks ?? 0} overdue assigned` },
+                  { icon: <Users size={16} style={{ color: 'var(--color-primary-text)' }} />, label: 'Team & Inbox', value: stats?.teamMembers ?? 0, sub: `${stats?.pendingInvitations ?? 0} invites · ${stats?.pendingJoinRequests ?? 0} requests` },
+                ].map((s) => (
+                  <div key={s.label} className={`${styles.statCard} card`}>
+                    {s.icon}
+                    <div className={styles.statLabel}>{s.label}</div>
+                    <div className={styles.statValue}>{dashLoading ? '—' : s.value}</div>
+                    <div className={styles.statSub}>{s.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 2. Current Projects & Working Stages */}
+              <div className="card" style={{ padding: 'var(--space-4)' }}>
                 <div className={styles.sectionHeader}>
-                  <h3>My Workspaces</h3>
+                  <h3>Current Projects &amp; Progress</h3>
+                  <span className="badge badge-neutral">{dashboard?.currentProjects?.length ?? 0} projects</span>
+                </div>
+                {dashLoading ? (
+                  <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Loading projects…</p>
+                ) : !(dashboard?.currentProjects?.length) ? (
+                  <div className={styles.emptyBox}>
+                    <p>No active projects yet across your workspaces. Open a workspace to create a project and stages.</p>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => setActiveTab('workspaces')}>
+                      Open Workspaces
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.projectsGrid}>
+                    {dashboard.currentProjects.slice(0, 6).map((proj) => (
+                      <Link key={proj.id} href={`${ROUTES.workspace(proj.workspaceId)}?tab=projects`} className={`${styles.projectCard} card card-hoverable`}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="badge badge-primary">{proj.workspaceName}</span>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <span className="chip" style={{ fontSize: 10, borderColor: priorityColor[proj.priority], color: priorityColor[proj.priority] }}>
+                              {proj.priority}
+                            </span>
+                            <span className="badge badge-teal">{proj.progress}%</span>
+                          </div>
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--color-text)' }}>{proj.title}</div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--color-text-secondary)', flexWrap: 'wrap', gap: 6 }}>
+                          <span>Stage: <strong>{proj.currentStage || proj.status.replace('_', ' ')}</strong></span>
+                          <span>{proj.completedTaskCount}/{proj.taskCount} tasks done</span>
+                        </div>
+                        <div className="progress-bar">
+                          <div className="progress-fill progress-primary" style={{ width: `${proj.progress}%` }} />
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--color-text-muted)', flexWrap: 'wrap', gap: 6 }}>
+                          <span><Users size={11} style={{ verticalAlign: 'middle' }} /> {proj.memberCount} members</span>
+                          <span>{proj.deadline ? `Due ${formatDate(proj.deadline)}` : 'No deadline'}</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Active Workspaces */}
+              <div className="card" style={{ padding: 'var(--space-4)' }}>
+                <div className={styles.sectionHeader}>
+                  <h3>Active Workspaces</h3>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setActiveTab('workspaces')}>
                     Browse &amp; Manage →
                   </button>
@@ -459,25 +498,25 @@ export default function WorkPage() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                           <span className="badge badge-neutral">{ws.identifier}</span>
                           <span className="badge badge-teal">
-                            {ws.role === 'owner' ? 'Foreign' : ws.role?.replace('_', ' ')}
+                            {ws.role === 'owner' ? 'Owner' : ws.role?.replace('_', ' ')}
                           </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
                           {ws.logoUrl ? (
-                            <img src={ws.logoUrl} alt={ws.name} style={{ width: 28, height: 28, borderRadius: 6, objectFit: 'cover' }} />
+                            <img src={ws.logoUrl} alt={ws.name} style={{ width: 26, height: 26, borderRadius: 6, objectFit: 'cover' }} />
                           ) : (
-                            <Building2 size={20} style={{ color: 'var(--color-primary)' }} />
+                            <Building2 size={18} style={{ color: 'var(--color-primary-text)', flexShrink: 0 }} />
                           )}
-                          <div style={{ fontWeight: 700, fontSize: 15 }}>{ws.name}</div>
+                          <div style={{ fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ws.name}</div>
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
-                          {ws.description.slice(0, 90)}{ws.description.length > 90 ? '…' : ''}
+                          {ws.description ? `${ws.description.slice(0, 80)}${ws.description.length > 80 ? '…' : ''}` : 'Active collaboration workspace'}
                         </div>
-                        <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--color-text-muted)', marginTop: 12, flexWrap: 'wrap' }}>
-                          <span><Users size={11} /> {ws.memberCount} members</span>
-                          <span><FolderKanban size={11} /> {ws.projectCount} projects</span>
+                        <div style={{ display: 'flex', gap: 10, fontSize: 11, color: 'var(--color-text-muted)', marginTop: 10, flexWrap: 'wrap' }}>
+                          <span><Users size={11} /> {ws.memberCount}</span>
+                          <span><FolderKanban size={11} /> {ws.projectCount}</span>
                           <span>{ws.visibility === 'public' ? <Globe size={11} /> : <Lock size={11} />} {ws.visibility}</span>
-                          <span>Updated {relativeTime(ws.updatedAt)}</span>
+                          <span>{relativeTime(ws.updatedAt)}</span>
                         </div>
                       </Link>
                     ))}
@@ -485,42 +524,53 @@ export default function WorkPage() {
                 )}
               </div>
 
-              {/* 2. Four Metric Cards BELOW My Workspaces */}
-              <div className={styles.statsRow}>
-                {[
-                  { icon: <FolderKanban size={18} style={{ color: 'var(--color-primary)' }} />, label: 'Total Workspaces', value: stats?.totalWorkspaces ?? 0, sub: `${stats?.ownedWorkspaces ?? 0} owned · ${stats?.joinedWorkspaces ?? 0} joined` },
-                  { icon: <Building2 size={18} style={{ color: 'var(--color-teal)' }} />, label: 'Active Projects', value: stats?.activeProjects ?? 0, sub: 'Planning & in progress' },
-                  { icon: <CheckSquare size={18} style={{ color: 'var(--color-saffron)' }} />, label: 'Assigned Tasks', value: stats?.assignedTasks ?? 0, sub: `${stats?.overdueTasks ?? 0} overdue` },
-                  { icon: <Mail size={18} style={{ color: 'var(--color-primary)' }} />, label: 'Pending Inbox', value: (stats?.pendingInvitations ?? 0) + (stats?.pendingJoinRequests ?? 0), sub: `${stats?.pendingInvitations ?? 0} invites · ${stats?.pendingJoinRequests ?? 0} requests` },
-                ].map((s) => (
-                  <div key={s.label} className={`${styles.statCard} card`}>
-                    {s.icon}
-                    <div className={styles.statLabel}>{s.label}</div>
-                    <div className={styles.statValue}>{dashLoading ? '—' : s.value}</div>
-                    <div className={styles.statSub}>{s.sub}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Tasks & Deadlines */}
+              {/* 4. Compact Split Action Panels: Tasks & Deadlines | Team, Activity & Notifications */}
               <div className={styles.overviewGrid}>
                 <div className={`${styles.recentTasks} card`}>
                   <div className={styles.sectionHeader}>
-                    <h3>Tasks Assigned to You</h3>
-                    <span className="badge badge-neutral">{dashboard?.assignedTasks.length ?? 0}</span>
+                    <h3>Tasks &amp; Deadlines</h3>
                   </div>
-                  {!dashboard?.assignedTasks.length ? (
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No open tasks assigned to you.</p>
-                  ) : (
-                    dashboard.assignedTasks.slice(0, 6).map((task) => {
-                      const overdue = task.deadline && new Date(task.deadline).getTime() < Date.now();
+                  <div className={styles.miniTabs}>
+                    {([
+                      ['assigned', `Assigned (${dashboard?.assignedTasks.length ?? 0})`],
+                      ['pending', `Pending (${dashboard?.pendingTasks?.length ?? 0})`],
+                      ['completed', `Completed (${dashboard?.completedTasks?.length ?? 0})`],
+                      ['deadlines', `Deadlines (${dashboard?.upcomingDeadlines.length ?? 0})`],
+                    ] as const).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`chip chip-selectable ${taskSubTab === key ? 'selected' : ''}`}
+                        onClick={() => setTaskSubTab(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {(() => {
+                    const list =
+                      taskSubTab === 'assigned'
+                        ? (dashboard?.assignedTasks ?? [])
+                        : taskSubTab === 'pending'
+                          ? (dashboard?.pendingTasks ?? [])
+                          : taskSubTab === 'completed'
+                            ? (dashboard?.completedTasks ?? [])
+                            : (dashboard?.upcomingDeadlines ?? []);
+                    if (list.length === 0) {
+                      return <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No tasks in this category right now.</p>;
+                    }
+                    return list.slice(0, 7).map((task) => {
+                      const overdue = task.status !== 'completed' && task.deadline && new Date(task.deadline).getTime() < Date.now();
                       return (
                         <Link key={task.id} href={`${ROUTES.workspace(task.workspaceId)}?tab=tasks`} className={styles.taskRow}>
                           <div className={styles.taskStatusDot} style={{ background: taskStatusColor[task.status] ?? 'var(--color-primary)' }} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text)' }}>{task.title}</div>
-                            <div style={{ fontSize: 11, color: overdue ? 'var(--color-red)' : 'var(--color-text-muted)', marginTop: 2 }}>
-                              {taskStatusLabel[task.status] ?? task.status} · {task.deadline ? `Due ${formatDate(task.deadline)}` : 'No deadline'}
+                            <div style={{ fontSize: 11, color: overdue ? 'var(--color-red-text)' : 'var(--color-text-muted)', marginTop: 2 }}>
+                              {taskStatusLabel[task.status] ?? task.status}
+                              {task.assignee ? ` · ${task.assignee.name}` : ''}
+                              {task.deadline ? ` · Due ${formatDate(task.deadline)}` : ''}
                               {overdue ? ' (Overdue)' : ''}
                             </div>
                           </div>
@@ -529,81 +579,92 @@ export default function WorkPage() {
                           </span>
                         </Link>
                       );
-                    })
-                  )}
+                    });
+                  })()}
                 </div>
 
                 <div className={`${styles.teamCard} card`}>
                   <div className={styles.sectionHeader}>
-                    <h3>Upcoming Deadlines</h3>
-                    <Calendar size={16} style={{ color: 'var(--color-saffron)' }} />
-                  </div>
-                  {!dashboard?.upcomingDeadlines.length ? (
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No task deadlines in the next 14 days.</p>
-                  ) : (
-                    dashboard.upcomingDeadlines.slice(0, 6).map((task) => (
-                      <Link key={task.id} href={`${ROUTES.workspace(task.workspaceId)}?tab=tasks`} className={styles.taskRow}>
-                        <Clock size={14} style={{ color: 'var(--color-saffron)', flexShrink: 0 }} />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600 }}>{task.title}</div>
-                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
-                            {formatDate(task.deadline)} {task.assignee ? `· ${task.assignee.name}` : ''}
-                          </div>
-                        </div>
-                        <ArrowRight size={13} style={{ color: 'var(--color-text-muted)' }} />
-                      </Link>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {/* Activity & Notifications */}
-              <div className={styles.overviewGrid}>
-                <div className={`${styles.recentTasks} card`}>
-                  <div className={styles.sectionHeader}>
-                    <h3>Recent Workspace Activity</h3>
-                  </div>
-                  {!dashboard?.recentActivity.length ? (
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No workspace activity recorded yet.</p>
-                  ) : (
-                    dashboard.recentActivity.slice(0, 8).map((act) => (
-                      <div key={act.id} className={styles.taskRow}>
-                        <div className="avatar avatar-xs" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: 10, flexShrink: 0 }}>
-                          {act.actor.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div style={{ flex: 1, fontSize: 12 }}>
-                          <strong>{act.actor.name}</strong> {act.action}
-                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{relativeTime(act.createdAt)}</div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <div className={`${styles.teamCard} card`}>
-                  <div className={styles.sectionHeader}>
-                    <h3>Recent Notifications</h3>
+                    <h3>Team, Activity &amp; Alerts</h3>
                     <Link href={ROUTES.notifications} className="btn btn-ghost btn-sm">
                       All ({stats?.unreadNotifications ?? 0} unread)
                     </Link>
                   </div>
-                  {!dashboard?.recentNotifications.length ? (
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>You have no notifications yet.</p>
-                  ) : (
-                    dashboard.recentNotifications.slice(0, 6).map((n) => (
+                  <div className={styles.miniTabs}>
+                    {([
+                      ['team', `Team (${dashboard?.teamMembers?.length ?? 0})`],
+                      ['activity', `Activity (${dashboard?.recentActivity.length ?? 0})`],
+                      ['notifications', `Notifications (${dashboard?.recentNotifications.length ?? 0})`],
+                    ] as const).map(([key, label]) => (
                       <button
-                        key={n.id}
+                        key={key}
                         type="button"
-                        className={styles.notifBtn}
-                        onClick={() => void handleMarkNotificationRead(n.id, n.href)}
+                        className={`chip chip-selectable ${teamSubTab === key ? 'selected' : ''}`}
+                        onClick={() => setTeamSubTab(key)}
                       >
-                        <Bell size={14} style={{ color: n.read ? 'var(--color-text-muted)' : 'var(--color-saffron)', flexShrink: 0 }} />
-                        <div style={{ flex: 1, textAlign: 'left' }}>
-                          <div style={{ fontSize: 13, fontWeight: n.read ? 500 : 700 }}>{n.title}</div>
-                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{n.body} · {relativeTime(n.createdAt)}</div>
-                        </div>
+                        {label}
                       </button>
-                    ))
+                    ))}
+                  </div>
+
+                  {teamSubTab === 'team' && (
+                    !(dashboard?.teamMembers?.length) ? (
+                      <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No workspace teammates yet. Invite members inside a workspace.</p>
+                    ) : (
+                      dashboard.teamMembers.slice(0, 7).map((member) => (
+                        <Link key={`${member.workspaceId}-${member.id}`} href={ROUTES.profile(member.id)} className={styles.teamRow} style={{ textDecoration: 'none', color: 'inherit' }}>
+                          <div className="avatar avatar-xs" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: 10, flexShrink: 0 }}>
+                            {member.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>{member.name}</div>
+                            <div style={{ fontSize: 11, color: 'var(--color-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {member.workspaceName} {member.headline ? `· ${member.headline}` : ''}
+                            </div>
+                          </div>
+                          <span className="badge badge-neutral">{member.role.replace('_', ' ')}</span>
+                        </Link>
+                      ))
+                    )
+                  )}
+
+                  {teamSubTab === 'activity' && (
+                    !dashboard?.recentActivity.length ? (
+                      <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No workspace activity recorded yet.</p>
+                    ) : (
+                      dashboard.recentActivity.slice(0, 7).map((act) => (
+                        <div key={act.id} className={styles.taskRow}>
+                          <div className="avatar avatar-xs" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 700, fontSize: 10, flexShrink: 0 }}>
+                            {act.actor.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div style={{ flex: 1, fontSize: 12 }}>
+                            <strong>{act.actor.name}</strong> {act.action}
+                            <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{relativeTime(act.createdAt)}</div>
+                          </div>
+                        </div>
+                      ))
+                    )
+                  )}
+
+                  {teamSubTab === 'notifications' && (
+                    !dashboard?.recentNotifications.length ? (
+                      <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>You have no workspace notifications yet.</p>
+                    ) : (
+                      dashboard.recentNotifications.slice(0, 7).map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          className={styles.notifBtn}
+                          onClick={() => void handleMarkNotificationRead(n.id, n.href)}
+                        >
+                          <Bell size={14} style={{ color: n.read ? 'var(--color-text-muted)' : 'var(--color-saffron)', flexShrink: 0 }} />
+                          <div style={{ flex: 1, textAlign: 'left' }}>
+                            <div style={{ fontSize: 13, fontWeight: n.read ? 500 : 700 }}>{n.title}</div>
+                            <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{n.body} · {relativeTime(n.createdAt)}</div>
+                          </div>
+                        </button>
+                      ))
+                    )
                   )}
                 </div>
               </div>
@@ -953,7 +1014,7 @@ export default function WorkPage() {
               onChange={(e) => setCreateForm((f) => ({ ...f, description: e.target.value }))}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="responsive-grid-2">
             <div className="form-group">
               <label className="form-label">Category *</label>
               <select
@@ -979,7 +1040,7 @@ export default function WorkPage() {
               </select>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="responsive-grid-2">
             <div className="form-group">
               <label className="form-label">Visibility *</label>
               <select
@@ -992,7 +1053,7 @@ export default function WorkPage() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Initial Foreign</label>
+              <label className="form-label">Initial Owner</label>
               <input type="text" className="form-input" value={`${user.name} (You)`} disabled />
             </div>
           </div>

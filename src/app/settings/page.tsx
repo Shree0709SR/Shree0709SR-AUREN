@@ -6,6 +6,7 @@ import {
   Lock, Trash2, Download, ChevronRight, Check, Zap, Gauge
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -135,7 +136,8 @@ export default function SettingsPage() {
     setPrivacy(p => ({ ...p, [key]: val }));
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to access Settings" description="Manage your profile, notifications, privacy, and theme preferences after signing in.">
+      <AppShell>
       <div className={styles.page}>
         <div className={styles.inner}>
           {/* Sidebar */}
@@ -504,5 +506,6 @@ export default function SettingsPage() {
         </div>
       </div>
     </AppShell>
+    </AuthGuard>
   );
 }

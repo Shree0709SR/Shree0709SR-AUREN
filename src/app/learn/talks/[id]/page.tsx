@@ -7,6 +7,7 @@ import {
   ArrowLeft, Calendar, Check, Clock, Heart, HelpCircle, MessageSquare, Play, Radio, Users, X,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import LiveKitRoomView from '@/components/video/LiveKitRoomView';
 import { useAuth } from '@/contexts/AuthContext';
@@ -86,8 +87,8 @@ export default function TalkEventDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    void loadEvent();
-  }, [loadEvent]);
+    if (user) void loadEvent();
+  }, [user, loadEvent]);
 
   useEffect(() => {
     if (!data?.event) return;
@@ -156,6 +157,14 @@ export default function TalkEventDetailPage() {
       setNotice({ type: 'error', message: errorMessage(err) });
     }
   };
+
+  if (!user) {
+    return (
+      <AuthGuard title="Sign in to view session details" description="Register for live webinars, join moderated rooms, and participate in Q&A after signing in.">
+        <></>
+      </AuthGuard>
+    );
+  }
 
   if (loading) {
     return (
@@ -280,7 +289,7 @@ export default function TalkEventDetailPage() {
         {organizerDashboard && (
           <div className="card" style={{ padding: 20 }}>
             <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 12 }}>Organizer Management Dashboard</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10, marginBottom: 16, fontSize: 12 }}>
+            <div className="responsive-grid-3" style={{ marginBottom: 16, fontSize: 12 }}>
               {[
                 ['Total', organizerDashboard.total],
                 ['Pending', organizerDashboard.pending],

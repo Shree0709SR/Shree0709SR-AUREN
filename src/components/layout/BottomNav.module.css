@@ -33,7 +33,7 @@
   flex: 1;
 }
 .navItem:hover { color: var(--color-text); }
-.navItem.active { color: var(--color-primary); }
+.navItem.active { color: var(--color-primary-text); }
 
 .createBtn {
   display: flex;
@@ -44,7 +44,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   padding: var(--space-1) var(--space-3);
   min-width: 56px;
   flex: 1;

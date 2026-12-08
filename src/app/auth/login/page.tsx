@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, Smartphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { errorMessage, extractErrorMessage } from '@/lib/apiClient';
-import { ROUTES } from '@/lib/utils';
+import { getSafeRedirectPath, ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
 type Mode = 'password' | 'otp';
@@ -24,10 +24,12 @@ export default function LoginPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [form, setForm] = useState({ email: '', password: '' });
+  const [nextPath, setNextPath] = useState(ROUTES.home);
   const setField = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setNextPath(getSafeRedirectPath(params.get('next'), ROUTES.home));
     const err = params.get('error');
     if (err === 'google_not_configured') {
       setErrors({ general: 'Google login requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local.' });
@@ -65,11 +67,11 @@ export default function LoginPage() {
           return;
         }
         await refreshUser();
-        router.push(ROUTES.home);
+        router.push(nextPath);
         return;
       }
       await login(form.email, form.password);
-      router.push(ROUTES.home);
+      router.push(nextPath);
     } catch (err) {
       setErrors({ general: extractErrorMessage(err) });
     } finally {
@@ -119,7 +121,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await loginAsDemo(role);
-      router.push(ROUTES.home);
+      router.push(nextPath);
     } catch (err) {
       setErrors({ general: errorMessage(err) });
       setLoading(false);

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, BookOpen, Calendar, Check, Radio, Video } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiPost, errorMessage } from '@/lib/apiClient';
@@ -273,7 +274,7 @@ function HostCenterContent() {
 
       {/* 3 PRIMARY HOSTING OPTIONS */}
       {mode === 'choose' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+        <div className="dash-grid-3">
           <div className="card card-hoverable" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Radio size={28} style={{ color: 'var(--color-red)' }} />
             <h2 style={{ fontSize: 18, fontWeight: 800 }}>1. Host Live</h2>
@@ -309,7 +310,7 @@ function HostCenterContent() {
           <h2 style={{ fontSize: 18, fontWeight: 800 }}><Video size={18} /> Host Instant Live Session</h2>
           <input type="text" required minLength={3} className="form-input" placeholder="Live session title *" value={liveForm.title} onChange={(e) => setLiveForm((f) => ({ ...f, title: e.target.value }))} />
           <textarea rows={3} required minLength={10} className="form-input" placeholder="Session description *" value={liveForm.description} onChange={(e) => setLiveForm((f) => ({ ...f, description: e.target.value }))} />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <div className="responsive-grid-3">
             <input type="text" className="form-input" placeholder="Category *" value={liveForm.category} onChange={(e) => setLiveForm((f) => ({ ...f, category: e.target.value }))} />
             <input type="text" className="form-input" placeholder="Organization (optional)" value={liveForm.organization} onChange={(e) => setLiveForm((f) => ({ ...f, organization: e.target.value }))} />
             <select className="form-input" value={liveForm.accessType} onChange={(e) => setLiveForm((f) => ({ ...f, accessType: e.target.value as 'public' | 'restricted' }))}>
@@ -362,7 +363,7 @@ function HostCenterContent() {
               <strong>Step 2 — Webinar Details</strong>
               <input type="text" className="form-input" placeholder="Webinar title *" value={wForm.title} onChange={(e) => setWForm((f) => ({ ...f, title: e.target.value }))} />
               <textarea rows={3} className="form-input" placeholder="Detailed description *" value={wForm.description} onChange={(e) => setWForm((f) => ({ ...f, description: e.target.value }))} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+              <div className="responsive-grid-3">
                 <input type="text" className="form-input" placeholder="Category" value={wForm.category} onChange={(e) => setWForm((f) => ({ ...f, category: e.target.value }))} />
                 <input type="text" className="form-input" placeholder="Topic" value={wForm.topic} onChange={(e) => setWForm((f) => ({ ...f, topic: e.target.value }))} />
                 <select className="form-input" value={wForm.audienceTag} onChange={(e) => setWForm((f) => ({ ...f, audienceTag: e.target.value as typeof wForm.audienceTag }))}>
@@ -382,13 +383,13 @@ function HostCenterContent() {
           {step === 3 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <strong>Step 3 — Scheduling</strong>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+              <div className="responsive-grid-3">
                 <input type="date" className="form-input" value={wForm.date} onChange={(e) => setWForm((f) => ({ ...f, date: e.target.value }))} />
                 <input type="time" className="form-input" value={wForm.startTime} onChange={(e) => setWForm((f) => ({ ...f, startTime: e.target.value }))} />
                 <input type="time" className="form-input" value={wForm.endTime} onChange={(e) => setWForm((f) => ({ ...f, endTime: e.target.value }))} />
               </div>
               <input type="text" className="form-input" placeholder="Time zone" value={wForm.timeZone} onChange={(e) => setWForm((f) => ({ ...f, timeZone: e.target.value }))} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="responsive-grid-2">
                 <div>
                   <label className="form-label">Registration Opens</label>
                   <input type="datetime-local" className="form-input" value={wForm.regOpens} onChange={(e) => setWForm((f) => ({ ...f, regOpens: e.target.value }))} />
@@ -476,7 +477,7 @@ function HostCenterContent() {
           <h2 style={{ fontSize: 18, fontWeight: 800 }}><BookOpen size={18} /> Create Free or Paid Course</h2>
           <input type="text" required minLength={3} className="form-input" placeholder="Course title *" value={cForm.title} onChange={(e) => setCForm((f) => ({ ...f, title: e.target.value }))} />
           <textarea rows={3} required minLength={10} className="form-input" placeholder="Course description *" value={cForm.description} onChange={(e) => setCForm((f) => ({ ...f, description: e.target.value }))} />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <div className="responsive-grid-3">
             <input type="text" className="form-input" placeholder="Category" value={cForm.category} onChange={(e) => setCForm((f) => ({ ...f, category: e.target.value }))} />
             <select className="form-input" value={cForm.level} onChange={(e) => setCForm((f) => ({ ...f, level: e.target.value as typeof cForm.level }))}>
               <option value="beginner">Beginner</option>
@@ -541,10 +542,12 @@ function HostCenterContent() {
 
 export default function HostCenterPage() {
   return (
-    <AppShell>
-      <Suspense fallback={<div style={{ padding: 48, textAlign: 'center' }}>Loading Host Center…</div>}>
-        <HostCenterContent />
-      </Suspense>
-    </AppShell>
+    <AuthGuard title="Sign in to host on Growly" description="Host live sessions, webinars, and structured courses after signing into your Growly account.">
+      <AppShell>
+        <Suspense fallback={<div style={{ padding: 48, textAlign: 'center' }}>Loading Host Center…</div>}>
+          <HostCenterContent />
+        </Suspense>
+      </AppShell>
+    </AuthGuard>
   );
 }

@@ -35,7 +35,8 @@ export function GuestGateModal({ open, actionLabel, onClose }: GuestGateModalPro
           width: '100%',
           padding: 24,
           textAlign: 'center',
-          background: 'var(--color-surface, #ffffff)',
+          background: 'var(--color-bg-elevated)',
+          color: 'var(--color-text)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -44,8 +45,8 @@ export function GuestGateModal({ open, actionLabel, onClose }: GuestGateModalPro
             width: 48,
             height: 48,
             borderRadius: '50%',
-            background: 'rgba(59, 63, 158, 0.12)',
-            color: 'var(--color-primary, #3B3F9E)',
+            background: 'var(--color-primary-subtle)',
+            color: 'var(--color-primary-text)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -54,10 +55,10 @@ export function GuestGateModal({ open, actionLabel, onClose }: GuestGateModalPro
         >
           <Lock size={22} />
         </div>
-        <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+        <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8, color: 'var(--color-text)' }}>
           Create a free Growly account to access this feature.
         </h3>
-        <p style={{ fontSize: 13.5, color: 'var(--color-text-secondary, #475569)', marginBottom: 18, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)', marginBottom: 18, lineHeight: 1.5 }}>
           {actionLabel
             ? `Sign up or sign in to ${actionLabel} and unlock interactive collaboration on Growly.`
             : 'Sign up or sign in to interact with posts, connect with professionals, join live sessions, and collaborate.'}

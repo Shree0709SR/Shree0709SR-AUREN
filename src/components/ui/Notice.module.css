@@ -27,11 +27,11 @@
 .success {
   background: var(--color-teal-subtle);
   border-color: var(--color-teal);
-  color: var(--color-teal-dark, var(--color-teal));
+  color: var(--color-teal-text);
 }
 
 .error {
   background: var(--color-red-subtle);
   border-color: var(--color-red);
-  color: var(--color-red);
+  color: var(--color-red-text);
 }

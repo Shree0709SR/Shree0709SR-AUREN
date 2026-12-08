@@ -7,6 +7,7 @@ import {
   BookOpen, Zap, LogIn, Star, Pin
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { mockUsers, mockPosts } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
@@ -302,19 +303,22 @@ export default function GroupsPage() {
 
   if (selectedGroup) {
     return (
-      <AppShell>
-        <div style={{ padding: 'var(--space-6)', maxWidth: '860px', margin: '0 auto' }}>
-          <button className={styles.backBtn} onClick={() => setSelectedGroup(null)}>
-            ← Back to groups
-          </button>
-          <GroupDetail group={selectedGroup} />
-        </div>
-      </AppShell>
+      <AuthGuard title="Sign in to view Growly Groups" description="Join communities, discussions, and topic study circles after signing in.">
+        <AppShell>
+          <div style={{ padding: 'var(--space-6)', maxWidth: '860px', margin: '0 auto' }}>
+            <button className={styles.backBtn} onClick={() => setSelectedGroup(null)}>
+              ← Back to groups
+            </button>
+            <GroupDetail group={selectedGroup} />
+          </div>
+        </AppShell>
+      </AuthGuard>
     );
   }
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to view Growly Groups" description="Join communities, discussions, and topic study circles after signing in.">
+      <AppShell>
       <div className={styles.page}>
         {/* Header */}
         <div className={styles.header}>
@@ -386,6 +390,7 @@ export default function GroupsPage() {
           </div>
         </div>
       </div>
-    </AppShell>
+      </AppShell>
+    </AuthGuard>
   );
 }

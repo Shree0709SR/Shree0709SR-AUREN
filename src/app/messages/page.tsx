@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Send, Users, Lock, Sparkles } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
 import styles from './messages.module.css';
@@ -114,7 +115,8 @@ export default function MessagesPage() {
   const selectedPeer = conversations.find((c) => c.peer.id === selectedPeerId)?.peer;
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to access Messages" description="Direct messaging is strictly private to signed-in Growly mutual connections.">
+      <AppShell>
       <div className={styles.page}>
         <div className={styles.sidebar}>
           <div className={styles.sideHeader}>
@@ -243,5 +245,6 @@ export default function MessagesPage() {
         </div>
       </div>
     </AppShell>
+    </AuthGuard>
   );
 }

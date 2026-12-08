@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Play, Calendar, Users, Clock, Radio, PlusCircle } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { mockWebinars } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
@@ -17,7 +18,8 @@ export default function TalksPage() {
   const upcoming = mockWebinars.filter(w => !w.isLive);
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to access Live Talks" description="Discover live webinars, register for workshops, and host interactive sessions after signing in.">
+      <AppShell>
       <div className={styles.page}>
         {/* Hero header */}
         <div className={styles.hero}>
@@ -202,5 +204,6 @@ export default function TalksPage() {
         </div>
       </div>
     </AppShell>
+    </AuthGuard>
   );
 }

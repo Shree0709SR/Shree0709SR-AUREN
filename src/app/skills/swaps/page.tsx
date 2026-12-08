@@ -7,6 +7,7 @@ import {
   Star, ChevronRight, Plus, ArrowRight, Award, Search
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { mockUsers } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import SwapRequestModal from '@/components/skills/SwapRequestModal';
@@ -101,7 +102,8 @@ export default function SwapsPage() {
   ];
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to access Swap Hub" description="View AI swap matches, manage incoming skill-exchange requests, and schedule 1-on-1 sessions after signing in.">
+      <AppShell>
       <div className={styles.page}>
         {/* Header */}
         <div className={styles.header}>
@@ -371,5 +373,6 @@ export default function SwapsPage() {
         <SwapRequestModal targetUser={swapTarget} onClose={() => setSwapTarget(null)} />
       )}
     </AppShell>
+    </AuthGuard>
   );
 }

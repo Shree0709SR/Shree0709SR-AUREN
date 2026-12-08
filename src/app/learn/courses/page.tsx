@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Search, Clock, BookOpen, PlusCircle, Play, ChevronRight, Award } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { mockCourses } from '@/lib/mockData';
 import { ROUTES } from '@/lib/utils';
 import styles from './page.module.css';
@@ -24,7 +25,8 @@ export default function CoursesPage() {
   });
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to access Courses" description="Browse structured learning tracks, track lesson completion, and earn certificates after signing in.">
+      <AppShell>
       <div className={styles.page}>
         {/* Header */}
         <div className={styles.header}>
@@ -177,5 +179,6 @@ export default function CoursesPage() {
         </div>
       </div>
     </AppShell>
+    </AuthGuard>
   );
 }

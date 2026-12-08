@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { Types } from 'mongoose';
-import { getAuthContext, requireUser } from '@/server/auth/session';
+import { requireUser } from '@/server/auth/session';
 import { connectToDatabase } from '@/server/db/connection';
 import { errors, handleRoute, ok } from '@/server/http';
 import PostModel, { type IPostMediaItem } from '@/server/models/Post';
@@ -17,7 +17,7 @@ const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime
 
 export async function GET(request: NextRequest) {
   return handleRoute(async () => {
-    const auth = await getAuthContext(request);
+    const auth = await requireUser(request);
     await connectToDatabase();
 
     const feedFilter = (request.nextUrl.searchParams.get('filter') ?? 'latest').toLowerCase();

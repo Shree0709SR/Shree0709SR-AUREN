@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { extractErrorMessage } from '@/lib/apiClient';
 import { formatIndianDisplay, SUPPORTED_COUNTRIES, validateMobileNumber } from '@/lib/phone';
 import { intentOptions } from '@/lib/mockData';
-import { ROUTES } from '@/lib/utils';
+import { getSafeRedirectPath, ROUTES } from '@/lib/utils';
 import styles from '../auth.module.css';
 
 type Step = 'account' | 'intent' | 'verify' | 'loading';
@@ -27,6 +27,13 @@ export default function RegisterPage() {
   const [verifyError, setVerifyError] = useState('');
   const [verifySent, setVerifySent] = useState(false);
   const [verifyCooldown, setVerifyCooldown] = useState(0);
+  const [nextPath, setNextPath] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const n = params.get('next');
+    if (n) setNextPath(getSafeRedirectPath(n, ROUTES.home));
+  }, []);
 
   const [form, setForm] = useState({
     name: '',
@@ -135,7 +142,7 @@ export default function RegisterPage() {
         return;
       }
       await refreshUser();
-      router.push(ROUTES.onboarding);
+      router.push(nextPath ? `${ROUTES.onboarding}?next=${encodeURIComponent(nextPath)}` : ROUTES.onboarding);
     } catch (err) {
       setVerifyError(extractErrorMessage(err, 'Network error while verifying code.'));
     } finally {

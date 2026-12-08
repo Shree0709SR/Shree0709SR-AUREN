@@ -46,6 +46,55 @@ const sectionPrompts: Record<AIContextSection, Array<{ label: string; prompt: st
   ],
 };
 
+function renderInlineText(line: string): React.ReactNode[] {
+  const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return <code key={idx} className={styles.inlineCode}>{part.slice(1, -1)}</code>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAIContent({ content }: { content: string }) {
+  const segments = content.split(/(```[\s\S]*?```)/g);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {segments.map((seg, i) => {
+        if (seg.startsWith('```') && seg.endsWith('```')) {
+          const code = seg.replace(/^```[^\n]*\n?/, '').replace(/```$/, '');
+          return (
+            <pre key={i} className={styles.codeBlock}>
+              <code>{code}</code>
+            </pre>
+          );
+        }
+        const lines = seg.split('\n');
+        return (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {lines.map((line, li) => {
+              const trimmed = line.trim();
+              if (!trimmed) return <div key={li} style={{ height: 4 }} />;
+              if (/^[-*]\s+/.test(trimmed)) {
+                return (
+                  <div key={li} style={{ display: 'flex', gap: 6, paddingLeft: 4 }}>
+                    <span aria-hidden>•</span>
+                    <span>{renderInlineText(trimmed.replace(/^[-*]\s+/, ''))}</span>
+                  </div>
+                );
+              }
+              return <div key={li}>{renderInlineText(line)}</div>;
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AIAssistant() {
   const { user } = useAuth();
   const pathname = usePathname();
@@ -208,15 +257,15 @@ export default function AIAssistant() {
           ) : (
             <>
               {conversations.length > 0 && (
-                <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)', display: 'flex', gap: 6, overflowX: 'auto' }}>
+                <div className={styles.convStrip}>
                   {conversations.slice(0, 6).map((conv) => (
-                    <div key={conv.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: activeConvId === conv.id ? 'var(--color-primary-subtle)' : 'var(--color-bg-secondary)', borderRadius: 999, padding: '3px 8px', fontSize: 11, flexShrink: 0 }}>
+                    <div key={conv.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: activeConvId === conv.id ? 'var(--color-primary-subtle)' : 'var(--color-bg-secondary)', borderRadius: 999, padding: '4px 9px', fontSize: 11, flexShrink: 0, border: '1px solid var(--color-border)' }}>
                       <button
                         type="button"
                         onClick={() => void openConversation(conv.id)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text)', fontWeight: 600, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text)', fontWeight: 600, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}
                       >
-                        <MessageSquare size={10} style={{ marginRight: 4 }} />
+                        <MessageSquare size={10} style={{ marginRight: 4, flexShrink: 0 }} />
                         {conv.title}
                       </button>
                       <button
@@ -235,7 +284,7 @@ export default function AIAssistant() {
               <div className={styles.drawerBody}>
                 {messages.length === 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                    <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
                       Context-aware Gemini assistant for <strong>{section}</strong>. Choose a prompt or ask anything:
                     </p>
                     {sectionPrompts[section].map((item) => (
@@ -243,23 +292,27 @@ export default function AIAssistant() {
                         key={item.label}
                         type="button"
                         className="btn btn-outline btn-sm"
-                        style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+                        style={{ justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal', height: 'auto', padding: '9px 12px' }}
                         onClick={() => void sendPrompt(item.prompt)}
                       >
-                        <Sparkles size={13} /> {item.label}
+                        <Sparkles size={13} style={{ flexShrink: 0 }} /> {item.label}
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div className={styles.messagesStack}>
                     {messages.map((msg) => (
                       <div
                         key={msg.id}
                         className={msg.role === 'user' ? styles.msgUser : styles.msgAi}
                       >
-                        <div style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>
+                        {msg.role === 'assistant' ? (
+                          <FormattedAIContent content={msg.content} />
+                        ) : (
+                          <div style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>
+                        )}
                         {msg.role === 'assistant' && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: 10, color: 'var(--color-text-muted)' }}>
+                          <div className={styles.msgMeta}>
                             <span>{msg.model ?? 'Gemini'}</span>
                             <button
                               type="button"
@@ -282,7 +335,7 @@ export default function AIAssistant() {
                 )}
 
                 {errorText && (
-                  <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--color-red-subtle)', color: 'var(--color-red)', fontSize: 12 }}>
+                  <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--color-red-subtle)', color: 'var(--color-red-text)', fontSize: 12 }}>
                     <div>{errorText}</div>
                     {failedPrompt && (
                       <button
@@ -313,8 +366,14 @@ export default function AIAssistant() {
                   onChange={(e) => setInput(e.target.value)}
                   disabled={loading}
                 />
-                <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !input.trim()}>
-                  <Send size={14} />
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  style={{ borderRadius: '999px', width: 38, height: 38, padding: 0, flexShrink: 0 }}
+                  disabled={loading || !input.trim()}
+                  aria-label="Send message"
+                >
+                  <Send size={15} />
                 </button>
               </form>
             </>

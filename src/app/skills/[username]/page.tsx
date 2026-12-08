@@ -8,6 +8,7 @@ import {
   Bookmark, ExternalLink, Heart, MessageCircle, Upload, X, ShieldCheck, Globe, Clock
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { GuestGateModal } from '@/components/ui/GuestGateModal';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
@@ -143,8 +144,8 @@ export default function ProfilePage() {
   }, [profileId]);
 
   useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+    if (currentUser) void loadProfile();
+  }, [currentUser, loadProfile]);
 
   useEffect(() => {
     return () => {
@@ -253,6 +254,14 @@ export default function ProfilePage() {
       setNotice({ type: 'error', message: extractErrorMessage(err) });
     }
   };
+
+  if (!currentUser) {
+    return (
+      <AuthGuard title="Sign in to view member profiles" description="Member profiles, skills, posts, and contact options are strictly private to signed-in Growly members.">
+        <></>
+      </AuthGuard>
+    );
+  }
 
   if (loading) {
     return (

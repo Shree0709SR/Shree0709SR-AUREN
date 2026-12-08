@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { Types } from 'mongoose';
-import { getAuthContext } from '@/server/auth/session';
+import { requireUser } from '@/server/auth/session';
 import { connectToDatabase } from '@/server/db/connection';
 import { handleRoute, ok } from '@/server/http';
 import ConnectionModel from '@/server/models/Connection';
@@ -12,14 +12,14 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   return handleRoute(async () => {
-    const auth = await getAuthContext(request);
+    const auth = await requireUser(request);
     await connectToDatabase();
 
     const q = (request.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase();
     const page = Math.max(1, Number(request.nextUrl.searchParams.get('page') ?? 1) || 1);
     const limit = Math.min(12, Math.max(1, Number(request.nextUrl.searchParams.get('limit') ?? 5) || 5));
 
-    const userFilter: Record<string, unknown> = auth ? { _id: { $ne: new Types.ObjectId(auth.userId) } } : {};
+    const userFilter: Record<string, unknown> = { _id: { $ne: new Types.ObjectId(auth.userId) } };
 
     // When searching, query matching profiles and users cleanly in MongoDB first
     let matchingUserIds: Types.ObjectId[] | null = null;
@@ -77,33 +77,6 @@ export async function GET(request: NextRequest) {
       ? await UserProfileModel.find({ userId: { $in: userIds } }).lean()
       : [];
     const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
-
-    if (!auth) {
-      const guestItems = users.slice(0, limit).map((u) => {
-        const p = profileMap.get(String(u._id));
-        return {
-          userId: String(u._id),
-          name: p?.displayName || u.name,
-          avatar: u.avatar,
-          headline: p?.headline || u.headline || 'Growly Member',
-          intro: p?.about?.slice(0, 90) || '',
-          skills: (p?.skillsOffered ?? []).slice(0, 4).map((s) => s.name),
-          sharedInterests: (p?.learningInterests ?? []).slice(0, 2),
-          isDemo: Boolean(u.isDemo),
-          isFollowing: false,
-          connectionStatus: 'none',
-        };
-      });
-      return ok({
-        peopleToConnect: guestItems,
-        total: users.length,
-        page,
-        followers: [],
-        following: [],
-        connections: [],
-        pendingRequests: [],
-      });
-    }
 
     const userObjId = new Types.ObjectId(auth.userId);
     const [followers, following, conns, myProfile] = await Promise.all([

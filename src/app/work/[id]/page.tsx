@@ -969,7 +969,7 @@ function WorkspaceDetailContent() {
                       <label className="form-label">Description</label>
                       <textarea rows={3} className="form-input" value={settingsForm.description} onChange={(e) => setSettingsForm((f) => ({ ...f, description: e.target.value }))} />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                    <div className="responsive-grid-3">
                       <div className="form-group">
                         <label className="form-label">Category</label>
                         <select className="form-input" value={settingsForm.category} onChange={(e) => setSettingsForm((f) => ({ ...f, category: e.target.value as WorkspaceCategory }))}>
@@ -1098,7 +1098,7 @@ function WorkspaceDetailContent() {
       <Modal open={showMeetingModal} title="Schedule Meeting" onClose={() => setShowMeetingModal(false)}>
         <form onSubmit={handleScheduleMeeting} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input type="text" required minLength={2} className="form-input" placeholder="Meeting title" value={meetingForm.title} onChange={(e) => setMeetingForm((f) => ({ ...f, title: e.target.value }))} />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 10 }}>
+          <div className="responsive-grid-2">
             <input type="datetime-local" required className="form-input" value={meetingForm.startsAt} onChange={(e) => setMeetingForm((f) => ({ ...f, startsAt: e.target.value }))} />
             <input type="number" min={5} max={480} className="form-input" value={meetingForm.durationMinutes} onChange={(e) => setMeetingForm((f) => ({ ...f, durationMinutes: Number(e.target.value) }))} />
           </div>
@@ -1123,9 +1123,9 @@ function WorkspaceDetailContent() {
       />
       <ConfirmDialog
         open={Boolean(transferTarget)}
-        title="Transfer Foreign Role"
-        message={`Make ${transferTarget?.user.name} the Workspace Foreign? Your role will change to Workspace Admin.`}
-        confirmLabel="Transfer Foreign Role"
+        title="Transfer Owner Role"
+        message={`Make ${transferTarget?.user.name} the Workspace Owner? Your role will change to Workspace Admin.`}
+        confirmLabel="Transfer Owner Role"
         busy={confirmBusy}
         onCancel={() => setTransferTarget(null)}
         onConfirm={() => void handleTransferOwnership()}

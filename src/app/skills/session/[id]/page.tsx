@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Clock, Play, Star } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import LiveKitRoomView from '@/components/video/LiveKitRoomView';
+import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPatch, errorMessage } from '@/lib/apiClient';
 import { formatDate } from '@/lib/format';
 
@@ -23,6 +25,7 @@ interface SessionPayload {
 }
 
 export default function SwapSessionRoomPage() {
+  const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<SessionPayload['session'] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,8 +51,8 @@ export default function SwapSessionRoomPage() {
   }, [id]);
 
   useEffect(() => {
-    void loadSession();
-  }, [loadSession]);
+    if (user) void loadSession();
+  }, [user, loadSession]);
 
   useEffect(() => {
     if (!data) return;
@@ -85,6 +88,14 @@ export default function SwapSessionRoomPage() {
       setNotice({ type: 'error', message: errorMessage(err) });
     }
   };
+
+  if (!user) {
+    return (
+      <AuthGuard title="Sign in to join this session" description="Live 1-on-1 skill swap rooms are private to confirmed participants.">
+        <></>
+      </AuthGuard>
+    );
+  }
 
   if (loading || !data) {
     return (

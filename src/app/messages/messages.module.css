@@ -39,8 +39,8 @@
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(59, 63, 158, 0.12);
-  color: var(--color-primary, #3b3f9e);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-text);
 }
 
 .threadList {
@@ -232,6 +232,7 @@
     grid-template-columns: 1fr;
     height: auto;
     min-height: 75vh;
+    margin: 8px;
   }
   .sidebar {
     max-height: 240px;

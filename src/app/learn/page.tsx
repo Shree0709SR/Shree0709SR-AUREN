@@ -6,6 +6,7 @@ import {
   BookOpen, Calendar, Clock, Heart, MessageSquare, Plus, Radio, Search, Sparkles, TrendingUp, Users, X,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { useAuth } from '@/contexts/AuthContext';
@@ -102,6 +103,7 @@ export default function LearningDashboardPage() {
   const { user } = useAuth();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<FeedFilter>('all');
+  const [sectionTab, setSectionTab] = useState<'feed' | 'enrolled' | 'completed' | 'sessions'>('feed');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState<'recent' | 'popular'>('recent');
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -110,6 +112,7 @@ export default function LearningDashboardPage() {
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
   const loadFeed = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
     try {
       const sp = new URLSearchParams({ filter, category, sort });
@@ -122,11 +125,11 @@ export default function LearningDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, category, sort, q, dismissed]);
+  }, [user, filter, category, sort, q, dismissed]);
 
   useEffect(() => {
-    void loadFeed();
-  }, [loadFeed]);
+    if (user) void loadFeed();
+  }, [user, loadFeed]);
 
   const handleQuickRegister = async (eventId: string) => {
     try {
@@ -139,92 +142,199 @@ export default function LearningDashboardPage() {
   };
 
   const ml = data?.myLearning;
+  const completedCourses = (ml?.myCourses ?? []).filter((c) => c.progressPercent >= 100);
+  const ongoingCourses = (ml?.myCourses ?? []).filter((c) => c.progressPercent < 100);
+  const avgProgress = ml?.myCourses.length
+    ? Math.round(ml.myCourses.reduce((acc, c) => acc + c.progressPercent, 0) / ml.myCourses.length)
+    : 0;
 
   return (
+    <AuthGuard
+      title="Sign in to access Learning Dashboard"
+      description="Your enrolled courses, progress tracking, upcoming live sessions, and personalized recommendations require an authenticated Growly account."
+    >
     <AppShell>
-      <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: '24px var(--space-6)' }}>
+      <div className="dash-container">
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div className="dash-header">
           <div>
-            <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800 }}>Learning Dashboard</h1>
-            <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-              Discover live sessions, webinars, workshops, and structured courses across Growly.
+            <h1 className="dash-title">Learning Dashboard</h1>
+            <p className="dash-subtitle">
+              Track enrolled courses, progress milestones, upcoming sessions, and live learning opportunities.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div className="dash-actions">
             <Link href="/learn/talks" className="btn btn-outline btn-sm">Talks Directory</Link>
             <Link href="/learn/courses" className="btn btn-outline btn-sm">Courses Directory</Link>
             <Link href="/learn/host" className="btn btn-primary btn-sm">
-              <Plus size={14} /> Create & Host
+              <Plus size={14} /> Create &amp; Host
             </Link>
           </div>
         </div>
 
         <Notice notice={notice} onDismiss={() => setNotice(null)} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr) 300px', gap: 20, alignItems: 'start' }}>
+        {/* Overview KPI Strip */}
+        <div className="dash-kpis">
+          <div className="card dash-kpi-card">
+            <span className="dash-kpi-label">Enrolled Courses</span>
+            <span className="dash-kpi-value">{ml?.myCourses.length ?? 0}</span>
+            <span className="dash-kpi-sub">{ongoingCourses.length} in progress</span>
+          </div>
+          <div className="card dash-kpi-card">
+            <span className="dash-kpi-label">Learning Progress</span>
+            <span className="dash-kpi-value">{avgProgress}%</span>
+            <span className="dash-kpi-sub">Average across courses</span>
+          </div>
+          <div className="card dash-kpi-card">
+            <span className="dash-kpi-label">Completed</span>
+            <span className="dash-kpi-value">{completedCourses.length}</span>
+            <span className="dash-kpi-sub">Courses finished</span>
+          </div>
+          <div className="card dash-kpi-card">
+            <span className="dash-kpi-label">Upcoming Sessions</span>
+            <span className="dash-kpi-value">{ml?.upcomingEvents.length ?? 0}</span>
+            <span className="dash-kpi-sub">{ml?.registeredEvents.length ?? 0} total registered</span>
+          </div>
+        </div>
+
+        <div className="dash-shell-3">
           {/* LEFT SIDEBAR — MY LEARNING */}
           <aside className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <h2 style={{ fontSize: 15, fontWeight: 800 }}>My Learning</h2>
-            {!user ? (
-              <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Sign in to track your registrations, courses, and hosted events.</p>
-            ) : (
-              <>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12 }}>
-                  {[
-                    ['Registered', ml?.registeredEvents.length ?? 0],
-                    ['Upcoming', ml?.upcomingEvents.length ?? 0],
-                    ['My Webinars', ml?.myWebinars.length ?? 0],
-                    ['My Courses', ml?.myCourses.length ?? 0],
-                    ['Pending', ml?.pendingRegistrations.length ?? 0],
-                    ['Accepted', ml?.acceptedRegistrations.length ?? 0],
-                    ['Rejected', ml?.rejectedRegistrations.length ?? 0],
-                    ['Waitlisted', ml?.waitlistedEvents.length ?? 0],
-                    ['Saved', ml?.savedEvents.length ?? 0],
-                    ['Hosted', ml?.myHostedEvents.length ?? 0],
-                  ].map(([label, count]) => (
-                    <div key={String(label)} style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--color-bg-secondary)', display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
-                      <strong>{count}</strong>
-                    </div>
+            <h2 style={{ fontSize: 15, fontWeight: 800 }}>My Learning Activity</h2>
+            <>
+              <div className="responsive-grid-2" style={{ fontSize: 12 }}>
+                {[
+                  ['Registered', ml?.registeredEvents.length ?? 0],
+                  ['Upcoming', ml?.upcomingEvents.length ?? 0],
+                  ['Webinars', ml?.myWebinars.length ?? 0],
+                  ['Courses', ml?.myCourses.length ?? 0],
+                  ['Pending', ml?.pendingRegistrations.length ?? 0],
+                  ['Accepted', ml?.acceptedRegistrations.length ?? 0],
+                  ['Waitlisted', ml?.waitlistedEvents.length ?? 0],
+                  ['Hosted', ml?.myHostedEvents.length ?? 0],
+                ].map(([label, count]) => (
+                  <div key={String(label)} style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--color-bg-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
+                    <strong>{count}</strong>
+                  </div>
+                ))}
+              </div>
+
+              {ml && ml.continueLearning.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)', marginBottom: 6 }}>Continue Learning</div>
+                  {ml.continueLearning.slice(0, 3).map((c) => (
+                    <Link key={c.id} href={`/learn/courses/${c.id}`} style={{ display: 'block', padding: '8px 10px', borderRadius: 8, background: 'var(--color-bg-secondary)', marginBottom: 6, fontSize: 12, textDecoration: 'none', color: 'var(--color-text)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <strong>{c.title}</strong>
+                        <span>{c.progressPercent}%</span>
+                      </div>
+                      <div className="progress-bar">
+                        <div className="progress-fill progress-teal" style={{ width: `${c.progressPercent}%` }} />
+                      </div>
+                    </Link>
                   ))}
                 </div>
+              )}
 
-                {ml && ml.continueLearning.length > 0 && (
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)', marginBottom: 6 }}>Continue Learning</div>
-                    {ml.continueLearning.slice(0, 3).map((c) => (
-                      <Link key={c.id} href={`/learn/courses/${c.id}`} style={{ display: 'block', padding: '6px 0', fontSize: 12, textDecoration: 'none', color: 'var(--color-text)' }}>
-                        <strong>{c.title}</strong> ({c.progressPercent}%)
-                      </Link>
-                    ))}
-                  </div>
-                )}
-
-                {ml && ml.myHostedEvents.length > 0 && (
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)', marginBottom: 6 }}>My Hosted Events</div>
-                    {ml.myHostedEvents.slice(0, 4).map((ev) => (
-                      <Link key={ev.id} href={`/learn/talks/${ev.id}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: 12, textDecoration: 'none', color: 'var(--color-text)' }}>
-                        <span>{ev.title}</span>
-                        <span className="badge badge-neutral">{ev.status}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
+              {ml && ml.myHostedEvents.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)', marginBottom: 6 }}>My Hosted Events</div>
+                  {ml.myHostedEvents.slice(0, 4).map((ev) => (
+                    <Link key={ev.id} href={`/learn/talks/${ev.id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: 12, textDecoration: 'none', color: 'var(--color-text)', gap: 8 }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.title}</span>
+                      <span className="badge badge-neutral">{ev.status}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </>
           </aside>
 
-          {/* CENTER — COMBINED DISCOVERY FEED */}
-          <main style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* CENTER — STRUCTURED SECTIONS & DISCOVERY FEED */}
+          <main style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+            <div className="tabs">
+              {([
+                ['feed', `Discover Feed (${data?.feed.length ?? 0})`],
+                ['enrolled', `Enrolled Courses (${ml?.myCourses.length ?? 0})`],
+                ['sessions', `Upcoming Sessions (${ml?.upcomingEvents.length ?? 0})`],
+                ['completed', `Completed (${completedCourses.length})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`tab-item ${sectionTab === key ? 'active' : ''}`}
+                  onClick={() => setSectionTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {sectionTab === 'enrolled' ? (
+              !(ml?.myCourses.length) ? (
+                <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
+                  You have not enrolled in any courses yet. Switch to Discover Feed to start a learning track.
+                </div>
+              ) : (
+                <div className="dash-grid-2">
+                  {ml.myCourses.map((c) => (
+                    <Link key={c.id} href={`/learn/courses/${c.id}`} className="card card-hoverable" style={{ padding: 18, textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <span className="badge badge-teal">{c.progressPercent >= 100 ? 'Completed' : 'In Progress'}</span>
+                        <strong style={{ fontSize: 13 }}>{c.progressPercent}%</strong>
+                      </div>
+                      <h3 style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{c.title}</h3>
+                      <div className="progress-bar">
+                        <div className="progress-fill progress-teal" style={{ width: `${c.progressPercent}%` }} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )
+            ) : sectionTab === 'completed' ? (
+              completedCourses.length === 0 ? (
+                <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
+                  No completed courses yet — complete lessons in your enrolled courses to earn certificates.
+                </div>
+              ) : (
+                <div className="dash-grid-2">
+                  {completedCourses.map((c) => (
+                    <Link key={c.id} href={`/learn/courses/${c.id}`} className="card card-hoverable" style={{ padding: 18, textDecoration: 'none', color: 'inherit' }}>
+                      <span className="badge badge-teal">✓ Completed (100%)</span>
+                      <h3 style={{ fontSize: 15, fontWeight: 800, marginTop: 8 }}>{c.title}</h3>
+                    </Link>
+                  ))}
+                </div>
+              )
+            ) : sectionTab === 'sessions' ? (
+              !(ml?.upcomingEvents.length) ? (
+                <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
+                  No upcoming sessions registered yet. Browse webinars and live workshops in Discover Feed.
+                </div>
+              ) : (
+                <div className="dash-grid-2">
+                  {ml.upcomingEvents.map((ev) => (
+                    <Link key={ev.id} href={`/learn/talks/${ev.id}`} className="card card-hoverable" style={{ padding: 18, textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <span className="badge badge-saffron" style={{ alignSelf: 'flex-start' }}>Upcoming Session</span>
+                      <h3 style={{ fontSize: 15, fontWeight: 800 }}>{ev.title}</h3>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                        <Calendar size={12} style={{ verticalAlign: 'middle' }} /> {formatDate(ev.startsAt, true)}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )
+            ) : (
+              <>
             <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1.5px solid var(--color-border)', borderRadius: 999, flex: 1, minWidth: 200 }}>
-                  <Search size={14} style={{ color: 'var(--color-text-muted)' }} />
-                  <input type="search" placeholder="Search webinars, courses, workshops…" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: 13 }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1.5px solid var(--color-border)', borderRadius: 999, flex: '1 1 200px', minWidth: 0 }}>
+                  <Search size={14} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />
+                  <input type="search" placeholder="Search webinars, courses, workshops…" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: 13, minWidth: 0 }} />
                 </div>
-                <select className="form-input" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 'auto', padding: '8px 12px', fontSize: 13 }}>
+                <select className="form-input" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 'auto', flex: '0 1 auto', padding: '8px 12px', fontSize: 13 }}>
                   <option value="all">All categories</option>
                   <option value="Web Dev">Web Dev</option>
                   <option value="AI & ML">AI & ML</option>
@@ -324,10 +434,12 @@ export default function LearningDashboardPage() {
                 </div>
               ))
             )}
+              </>
+            )}
           </main>
 
           {/* RIGHT SIDEBAR — TRENDING & RECOMMENDATIONS */}
-          <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <aside style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
             <div className="card" style={{ padding: 16 }}>
               <h3 style={{ fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
                 <Sparkles size={15} style={{ color: 'var(--color-saffron)' }} /> AI Recommendations
@@ -344,7 +456,7 @@ export default function LearningDashboardPage() {
                           <X size={12} />
                         </button>
                       </div>
-                      <div style={{ color: 'var(--color-primary)', marginTop: 4 }}>{reason}</div>
+                      <div style={{ color: 'var(--color-primary-text)', marginTop: 4 }}>{reason}</div>
                     </div>
                   ))}
                   {data.recommendations.courses.map(({ item, reason }) => (
@@ -355,7 +467,7 @@ export default function LearningDashboardPage() {
                           <X size={12} />
                         </button>
                       </div>
-                      <div style={{ color: 'var(--color-teal)', marginTop: 4 }}>{reason}</div>
+                      <div style={{ color: 'var(--color-teal-text)', marginTop: 4 }}>{reason}</div>
                     </div>
                   ))}
                 </div>
@@ -409,5 +521,6 @@ export default function LearningDashboardPage() {
         </div>
       </div>
     </AppShell>
+    </AuthGuard>
   );
 }

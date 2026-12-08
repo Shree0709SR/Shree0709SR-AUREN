@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Calendar, Check, Clock, Play, X } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPatch, apiPost, errorMessage } from '@/lib/apiClient';
@@ -87,6 +88,14 @@ export default function SwapDetailPage() {
     }
   };
 
+  if (!user) {
+    return (
+      <AuthGuard title="Sign in to view your skill swap" description="Your active skill swaps and scheduled sessions are private to participants.">
+        <></>
+      </AuthGuard>
+    );
+  }
+
   if (loading) {
     return (
       <AppShell>
@@ -125,7 +134,7 @@ export default function SwapDetailPage() {
             {swap.status === 'active' && (
               <form onSubmit={handleProposeSession} className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <h2 style={{ fontSize: 16, fontWeight: 800 }}><Calendar size={16} /> Schedule a Session</h2>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 140px', gap: 10 }}>
+                <div className="responsive-grid-3">
                   <input type="datetime-local" required className="form-input" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
                   <input type="number" min={15} max={180} className="form-input" value={durationMins} onChange={(e) => setDurationMins(Number(e.target.value))} />
                   <select className="form-input" value={recurrence} onChange={(e) => setRecurrence(e.target.value as typeof recurrence)}>

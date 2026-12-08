@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Heart, MessageCircle, Send } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import AuthGuard from '@/components/ui/AuthGuard';
 import Notice, { type NoticeState } from '@/components/ui/Notice';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiPost, errorMessage } from '@/lib/apiClient';
@@ -43,8 +44,8 @@ export default function PostDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    void loadPost();
-  }, [loadPost]);
+    if (user) void loadPost();
+  }, [user, loadPost]);
 
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,7 +69,8 @@ export default function PostDetailPage() {
   };
 
   return (
-    <AppShell>
+    <AuthGuard title="Sign in to view this post" description="Community posts, discussions, and comments are only accessible to signed-in Growly members.">
+      <AppShell>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '24px var(--space-6)', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <Link href="/home" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}>
           <ArrowLeft size={14} /> Back to Home Feed
@@ -126,5 +128,6 @@ export default function PostDetailPage() {
         )}
       </div>
     </AppShell>
+    </AuthGuard>
   );
 }

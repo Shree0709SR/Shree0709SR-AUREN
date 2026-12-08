@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { getAuthContext, requireUser } from '@/server/auth/session';
+import { requireUser } from '@/server/auth/session';
 import { connectToDatabase } from '@/server/db/connection';
 import { errors, handleRoute, ok } from '@/server/http';
 import {
@@ -16,7 +16,7 @@ type Params = { params: Promise<{ courseId: string }> };
 export async function GET(request: NextRequest, { params }: Params) {
   return handleRoute(async () => {
     const { courseId } = await params;
-    const auth = await getAuthContext(request);
+    const auth = await requireUser(request);
     await connectToDatabase();
     if (!Types.ObjectId.isValid(courseId)) throw errors.notFound('Course');
 

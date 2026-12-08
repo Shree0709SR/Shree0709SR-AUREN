@@ -24,7 +24,7 @@
 .logoText {
   font-size: var(--text-xl);
   font-weight: var(--font-extrabold);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 .tagline {
   font-size: var(--text-sm);
@@ -97,7 +97,7 @@
   text-decoration: none;
   transition: color var(--transition-fast);
 }
-.link:hover { color: var(--color-primary); }
+.link:hover { color: var(--color-primary-text); }
 
 /* Bottom bar */
 .bottom {
@@ -115,7 +115,7 @@
   gap: var(--space-4);
   flex-wrap: wrap;
 }
-.disclaimer { color: var(--color-teal); font-weight: var(--font-medium); }
+.disclaimer { color: var(--color-teal-text); font-weight: var(--font-medium); }
 
 @media (max-width: 1024px) {
   .inner { grid-template-columns: 1fr; gap: var(--space-10); }

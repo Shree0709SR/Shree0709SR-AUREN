@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { Types } from 'mongoose';
-import { getAuthContext } from '@/server/auth/session';
+import { requireUser } from '@/server/auth/session';
 import { connectToDatabase } from '@/server/db/connection';
 import { handleRoute, ok } from '@/server/http';
 import ConnectionModel from '@/server/models/Connection';
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   return handleRoute(async () => {
-    const auth = await getAuthContext(request);
+    const auth = await requireUser(request);
     await connectToDatabase();
 
     const q = (request.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase();

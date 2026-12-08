@@ -32,8 +32,9 @@ const createCourseSchema = z.object({
   initialLessonTitle: z.string().trim().optional(),
 });
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   return handleRoute(async () => {
+    await requireUser(request);
     await connectToDatabase();
     const courses = await CourseModel.find({ status: 'published' }).sort({ createdAt: -1 }).limit(50).lean();
     return ok({

@@ -35,7 +35,7 @@
 .logoText {
   font-size: var(--text-xl);
   font-weight: var(--font-extrabold);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   letter-spacing: -0.5px;
 }
 
@@ -90,7 +90,7 @@
   background: var(--color-bg-secondary);
 }
 .navActive {
-  color: var(--color-primary) !important;
+  color: var(--color-primary-text) !important;
   background: var(--color-primary-subtle) !important;
 }
 
@@ -139,7 +139,7 @@
   padding: 8px var(--space-4);
   border-radius: var(--radius-full);
   background: var(--color-primary-subtle);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   border: 1.5px solid var(--color-primary);
@@ -231,11 +231,11 @@
   color: var(--color-text);
 }
 .dropdownActive {
-  color: var(--color-primary) !important;
+  color: var(--color-primary-text) !important;
   background: var(--color-primary-subtle) !important;
   font-weight: var(--font-semibold);
 }
-.dropdownDanger { color: var(--color-red) !important; }
+.dropdownDanger { color: var(--color-red-text) !important; }
 .dropdownDanger:hover { background: var(--color-red-subtle) !important; }
 
 /* Mobile search expanded */
